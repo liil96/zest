@@ -1,0 +1,44 @@
+#paint{width:44px;padding:0;display:grid;place-items:center;color:var(--lime)}
+header strong{white-space:nowrap}
+@media(max-width:390px){header .flex{gap:5px}header button{padding-inline:10px}}
+@media(max-width:345px){header button{padding-inline:7px;font-size:13px}header strong{font-size:23px}header strong svg{width:24px;height:27px}}
+#appearance{max-width:405px}
+#appearance h2{font-size:23px}
+#appearance .flex button{margin:0;min-height:48px;flex:1}
+#appearance .flex .primary{flex:1.6}
+#appearance::backdrop{background:#0006;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.colourPreview{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;margin:12px 0 18px;border-radius:22px;background:linear-gradient(110deg,color-mix(in srgb,var(--lime) 14%,#101718),color-mix(in srgb,var(--lime) 4%,#0c1419));box-shadow:var(--rim)}
+.colourPreview b{display:block;font-size:26px;letter-spacing:-1px;color:var(--lime);margin-top:3px}
+.colourPreview span{background:var(--lime);color:#081014;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:21px}
+#swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 2px}
+#swatches button{font-size:13px;padding:4px 0;font-weight:500;color:#d7dddf}
+#swatches span{display:grid;place-items:center;width:39px;height:39px;margin:0 auto 8px;background:var(--swatch);border-radius:50%;box-shadow:inset 0 2px 2px #ffffff65}
+#swatches [aria-pressed=true] span{outline:2px solid var(--swatch);outline-offset:3px}
+#swatches [aria-pressed=true] span:after{content:'✓';color:#101415;font-size:19px;font-weight:800}
+.customLine{margin-top:18px;padding-top:14px;border-top:1px solid var(--edge)}
+.customLine label{flex:1;color:#fff;font-size:15px;margin:0}
+#pickerColour,#hexColour{margin:0;height:44px;flex:none}
+#hexColour{width:98px;text-align:center;font:15px ui-monospace,monospace}
+#pickerColour{width:46px;padding:3px;cursor:pointer}
+#pickerColour::-webkit-color-swatch-wrapper{padding:0}
+#pickerColour::-webkit-color-swatch{border:0;border-radius:10px}
+#colourHint{font-size:13px;min-height:36px;margin:10px 0}
+:root[data-tinted]{--lime:var(--tone-accent);--muted:#bcc5cd;--surface:var(--tone-panel)}
+[data-tinted] body{background:var(--tone-base);color:#f8f9fb}
+[data-tinted] body::before{background:radial-gradient(ellipse 440px 410px at calc(50% - 215px) 8%,color-mix(in srgb,var(--lime) 28%,transparent),transparent 85%),radial-gradient(ellipse 340px 410px at calc(50% + 192px) 55%,color-mix(in srgb,var(--lime) 16%,transparent),transparent 92%),radial-gradient(ellipse 330px 170px at 50% 100%,color-mix(in srgb,var(--lime) 14%,transparent),transparent),var(--tone-base)}
+[data-tinted] :is(header button,.heightrow button,.tabs,nav,dialog,.white,.tint){background-color:color-mix(in srgb,var(--tone-panel) 82%,transparent)}
+[data-tinted] dialog{background-color:color-mix(in srgb,var(--tone-panel) 96%,transparent)}
+[data-tinted] :is(section,.box){background:linear-gradient(130deg,color-mix(in srgb,var(--tone-panel) 90%,transparent),color-mix(in srgb,var(--tone-panel) 70%,#0c0e14))}
+[data-tinted] article{background:radial-gradient(ellipse at 94% -20%,color-mix(in srgb,var(--lime) 20%,transparent),transparent 68%),linear-gradient(120deg,color-mix(in srgb,var(--lime) 14%,var(--tone-panel)),var(--tone-panel));border-color:color-mix(in srgb,var(--lime) 22%,transparent)}
+[data-tinted] :is(.on,.primary,.selected){background:linear-gradient(140deg,var(--tone-top),var(--tone-bottom));box-shadow:inset 0 1px 1px #ffffffa6,0 5px 22px color-mix(in srgb,var(--lime) 10%,transparent);color:#0b1018}
+[data-tinted] .on small{color:#19202c}
+[data-tinted] nav::before,[data-tinted] .plus{background:color-mix(in srgb,var(--lime) 18%,transparent)}
+[data-tinted] nav .active,[data-tinted] .pair>div+div b,[data-tinted] .whistory small{color:var(--tone-top)}
+[data-tinted] .wplot polyline{stroke:var(--lime)}
+[data-tinted] .wplot circle[fill="#c4f582"]{fill:var(--lime)}
+[data-tinted] :is(article small,.heightrow small){color:#e2e5ec}
+[data-tinted] article svg circle:last-child{stroke:var(--lime)}
+[data-tinted] .macros,[data-tinted] .macros div+div{border-color:#ffffff29}
+[data-tinted] :is(input,select,#shortcuts button){color:#f8f8fc}
+[data-tinted] button:focus-visible{outline-color:var(--lime)}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){[data-tinted] :is(nav,header button,.heightrow button,.tabs,dialog,.white,.tint,section,article,article.wlatest,.box){background:var(--tone-panel)}[data-tinted] body::before{background:var(--tone-base)}}
