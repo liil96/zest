@@ -28,7 +28,84 @@ function openForm(title,html,action,fn){
 form.innerHTML='<div class=line><h2>'+title+'</h2><button type=button aria-label="Close" onclick="sheet.close()">✕</button></div>'+html+'<p id=error role=alert></p><button class=primary>'+action+'</button>'
 form.onsubmit=e=>{e.preventDefault();fn()};sheet.showModal()}
 function save(next){try{localStorage.setItem('zest1',JSON.stringify(next))}catch{$('error').textContent='Storage unavailable. Changes could not be saved.';return}data=next;sheet.close();render()}
-function settings(){openForm('Daily goal','<label>Calories per day<input type=number inputmode=numeric min=1 max=99999 required id=target value="'+data.goal+'"></label><p>The starting goal is an example. Changes apply to every day. Your diary stays in this app on this device. Clearing app data removes it.</p>','Save goal',()=>save({...data,goal:+$('target').value}))}
+// Health Canada, Dietary Reference Intakes, adult EER equations (19+).
+function energyGoal(sex,level,age,kg,cm,mode){
+ const equations={
+  male:[[753.07,6.5,14.10],[581.47,8.30,14.94],[1004.82,6.52,15.91],[-517.88,15.61,19.11]],
+  female:[[584.90,5.72,11.71],[575.77,6.60,12.14],[710.25,6.54,12.34],[511.83,9.07,12.56]]
+ }
+ const [base,h,w]=equations[sex][level]
+ const daily=base-(sex==='male'?10.83:7.01)*age+h*cm+w*kg
+ return {maintenance:Math.round(daily),target:Math.round(daily*(1+mode/100))}
+}
+function settings(){
+ let auto=true
+ const latest=sortedWeight(data.weights||[]).filter(r=>r.date<=key(new Date())).pop()
+ openForm('Daily goal',`
+ <div class="tabs" aria-label="Goal method">
+ <button type="button" id="gAuto" class="on" aria-pressed="true">Calculate</button>
+ <button type="button" id="gManual" aria-pressed="false">Manual</button></div>
+ <small>Current goal · ${fmt(data.goal)} kcal/day</small>
+ <div id="gFields">
+ <label>Weight goal<select id="gMode"><option value="-10">Lose weight (−10%)</option><option value="0" selected>Maintain weight</option><option value="10">Gain weight (+10%)</option></select></label>
+ <div class="flex">
+ <label>Weight (kg)<input id="gKg" type="number" inputmode="decimal" min="25" max="500" step="any" required placeholder="kg"></label>
+ <label>Height (cm)<input id="gCm" type="number" inputmode="decimal" min="100" max="250" step="any" required placeholder="cm"></label></div>
+ <div class="flex">
+ <label>Age (years)<input id="gAge" type="number" inputmode="numeric" min="19" max="120" required placeholder="19+"></label>
+ <label>Sex<select id="gSex" required><option value="">Select</option><option value="female">Female</option><option value="male">Male</option></select></label></div>
+ <label>Activity level<select id="gLevel" required><option value="">Select typical activity</option><option value="0">Inactive</option><option value="1">Low active</option><option value="2">Active</option><option value="3">Very active</option></select></label>
+ <small id="gHint" style="display:block;margin:7px 0 12px;line-height:1.4">Include work, walking and workouts across a typical week.</small>
+ <div class="box" role="status" aria-live="polite" id="gResult" style="padding:14px;line-height:1.45"></div>
+ <small style="display:block;margin-top:10px;line-height:1.4">For adults 19+ outside pregnancy and breastfeeding. Uses <a style="color:var(--lime)" href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html" target="_blank" rel="noopener noreferrer">Health Canada energy equations</a>. Zest adjusts maintenance by 10% for loss or gain. Only the daily target is saved.</small>
+ </div>
+ <div id="gCustom" hidden><label>Calories per day<input type="number" inputmode="numeric" min="1" max="99999" required disabled id="target" value="${data.goal}"></label></div>
+ <small style="display:block;margin-top:10px">Changes apply to every diary day.</small>`,'Save goal',()=>{
+  const goal=auto?preview():Number($('target').value)
+  if(goal)save({...data,goal})
+ })
+ const submit=form.querySelector('button.primary')
+ $('gKg').value=latest?.kg??''
+ $('gCm').value=data.heightCm??''
+ function preview(){
+  const level=$('gLevel').value,mode=Number($('gMode').value)
+  const kg=Number($('gKg').value),cm=Number($('gCm').value)
+  $('gHint').textContent=['Mostly seated with little extra movement.','Mostly seated with some regular walking or light exercise.','Regular moderate exercise or a job with plenty of movement.','Strenuous training or heavy physical work most days.'][level]||'Include work, walking and workouts across a typical week.'
+  const result=$('gResult')
+  submit.disabled=true
+  if(!form.checkValidity()){
+   result.textContent=Array.from($('gFields').querySelectorAll('input')).find(i=>!i.validity.valid&&!i.validity.valueMissing)?.validationMessage||'Complete the fields to see your daily target.'
+   return
+  }
+  const {maintenance,target}=energyGoal($('gSex').value,level,Number($('gAge').value),kg,cm,mode)
+  if((mode<0&&kg/(cm/100)**2<18.5)||target<1200){
+   result.textContent='Zest can’t suggest this target. Ask a dietitian for a personalised estimate.'
+   return
+  }
+  result.innerHTML='<small>Estimated target · kcal/day</small><br><strong class="accent" style="font-size:30px">'+fmt(target)+'</strong><br><small>Maintenance '+fmt(maintenance)+' kcal'+(mode?' · '+(mode>0?'+':'−')+fmt(Math.abs(target-maintenance))+' kcal':'')+'</small>'
+  submit.disabled=false
+  return target
+ }
+ function method(calc){
+  auto=calc
+  $('gFields').hidden=!calc
+  $('gFields').querySelectorAll('input,select').forEach(el=>el.disabled=!calc)
+  $('gCustom').hidden=calc
+  $('target').disabled=calc
+  for(const [id,on] of [['gAuto',calc],['gManual',!calc]]){
+   $(id).classList.toggle('on',on)
+   $(id).setAttribute('aria-pressed',String(on))
+  }
+  submit.disabled=false
+  if(calc)preview()
+ }
+ $('gAuto').onclick=()=>method(true)
+ $('gManual').onclick=()=>method(false)
+ $('gFields').oninput=preview
+ $('gFields').onchange=preview
+ preview()
+ sheet.scrollTop=0
+}
 function currentMeal(){return [11,16,22,24].findIndex(h=>new Date().getHours()<h)}
 function quickCalories(){
  const date=key(day)
