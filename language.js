@@ -1,10 +1,14 @@
 let arabic=false
 try{arabic=localStorage.getItem('zest.lang')==='ar'}catch{}
 function switchZestLanguage(){
- try{localStorage.setItem('zest.lang',arabic?'en':'ar');location.reload()}
+ try{localStorage.setItem('zest.lang',arabic?'en':'ar');sessionStorage.setItem('zest.returnSettings','1');location.reload()}
  catch{alert('Enable storage to save your language. فعّل التخزين لحفظ اللغة.')}
 }
-const lex=new Map(`Backup|النسخ الاحتياطي
+const lex=new Map(`Settings|الإعدادات
+Language|اللغة
+Appearance|المظهر
+Estimate from photo|تقدير السعرات من صورة
+Backup|النسخ الاحتياطي
 ◎ Goal|◎ الهدف
 Today|اليوم
 Diary|اليوميات
@@ -261,7 +265,7 @@ if(arabic){
  function localise(node){
   if(node.nodeType===3){
    const el=node.parentElement
-   if(!el||el.closest('script,style,textarea,#language,.entry .grow,.part .grow,#shortcuts')||el.matches('h3:not(#backupDialog h3)'))return
+   if(!el||el.closest('script,style,textarea,#mealPhoto,#language,.entry .grow,.part .grow,#shortcuts')||el.matches('h3:not(#backupDialog h3)'))return
    if(el.matches('.item button.grow')){
     const original=node.data.trim()
     if(!basics.some(f=>f.name===original))return
@@ -281,3 +285,5 @@ if(arabic){
  localise(document.body)
  new MutationObserver(list=>{for(const m of list)for(const node of m.addedNodes)if(node.isConnected)localise(node)}).observe(document.body,{subtree:true,childList:true})
 }
+
+try{if(sessionStorage.getItem('zest.returnSettings')){sessionStorage.removeItem('zest.returnSettings');go(4)}}catch{}

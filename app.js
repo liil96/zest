@@ -14,11 +14,14 @@ const scale=(f,q)=>Object.fromEntries(fields.map(k=>[k,f[k]*q/f.size]))
 const info=f=>'<b>'+fmt(Math.round(f.kcal))+' kcal</b><small class=sub>'+names.map(n=>n+' '+round(f[n])+' g').join(' · ')+'</small>'
 const badge=f=>f.size+' '+f.unit
 const icons=['M5 3h14v18H5z M9 8h6M9 12h6M9 16h3','M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z M7 8Q12 5 17 8L15 12H9Z M12 12l1-3','M6 15a5 5 0 0 1 1-10 6 6 0 0 1 10 0 5 5 0 0 1 1 10v6H6z M6 17h12','M4 20V10h3v10zM11 20V4h3v16zM18 20V7h3v13z']
+icons.push('M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0')
 function go(i){page=i;render();window.scrollTo(0,0)}
 function render(){
 draw();sendSummary()
-$('nav').innerHTML=['Diary','Recipes','Weight','Trends'].map((n,j)=>{let i=[0,2,1,3][j];return '<button class="'+(page==i?'active':'')+'" onclick="go('+i+')"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+icons[i]+'"/></svg>'+n+'</button>'}).join('')
+$('nav').innerHTML=['Diary','Recipes','Weight','Trends','Settings'].map((n,j)=>{let i=[0,2,1,3,4][j];return '<button class="'+(page==i?'active':'')+'" onclick="go('+i+')"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+icons[i]+'"/></svg>'+n+'</button>'}).join('')
 $('home').hidden=page!==0;$('extra').hidden=!page;$('extra').innerHTML=''
+$('settingsPage').hidden=page!==4
+if(page===4){$('extra').hidden=true;return}
 if(page==1)return weightPage()
 if(page==3)return trends()
 if(!page)return

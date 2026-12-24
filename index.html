@@ -24,12 +24,41 @@ html[dir=rtl] *{letter-spacing:normal!important}
 #planFields select{padding-inline:4px}
 #form .primary:disabled{opacity:.48}
 #planSummary{line-height:1.6;font-size:14px;margin-top:8px;color:var(--lime)}
-@media(max-width:420px){header .flex{width:100%;justify-content:space-between}header strong{font-size:23px}header button{padding-inline:10px}}
-</style><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button id="language" type="button" onclick="switchZestLanguage()">العربية</button><button id="paint" aria-label="App colour" title="App colour" onclick="showColour()"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c2 0 2.7-1.7 1.7-3.1-1.2-1.9-.1-3.9 2.3-3.9h2c2.5 0 4-1.6 4-4C22 6.2 17.8 2 12 2Z"/><g fill="currentColor" stroke="none"><circle cx="6.7" cy="12" r="1.35"/><circle cx="9.3" cy="7.6" r="1.35"/><circle cx="14.3" cy="7.3" r="1.35"/><circle cx="17.7" cy="10.7" r="1.35"/></g></svg></button><button onclick="backups()">Backup</button><button onclick="settings()">◎ Goal</button></div></header><div id="home">
+nav::before{width:calc((100% - 10px)/5)}
+nav:has(button:nth-child(5).active){--slide:400%}
+[dir=rtl] nav::before{left:auto;right:5px;transform:translateX(calc(-1 * var(--slide,0%)))}
+nav button{min-width:0;font-size:clamp(10px,2.9vw,12px)}
+.preferences button{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:10px;min-height:64px;width:100%;padding:12px 16px;border-radius:0}
+.preferences button+button{border-top:1px solid var(--edge)}
+.preferences b{color:var(--lime);font-size:14px}
+.preferences i{display:inline-block;background:var(--lime);width:15px;height:15px;margin-inline-end:8px;vertical-align:middle;border-radius:50%}
+#scanBtn{width:100%;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:600;margin:6px 0 12px}
+#mealPhoto{padding:18px;width:min(96%,480px);max-height:92dvh;overflow:auto}
+#mealPhoto p{font-size:14px;line-height:1.45}
+#mealPhoto button{white-space:normal}
+#mealPhoto [hidden]{display:none}
+#photoView{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:18px;background:#0004}
+#mealPhoto .photoList button{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:10px;width:100%;border-bottom:1px solid var(--edge);padding:10px 4px;border-radius:0}
+.photoList b{font-size:14px;flex-shrink:0;color:var(--lime)}
+#photoTotal{font-size:24px;font-weight:700;color:var(--lime)}
+#photoStatus{overflow-wrap:anywhere}
+#photoParts>div{display:grid;grid-template-columns:1fr 78px 40px;align-items:center;gap:5px;border-bottom:1px solid var(--edge);padding:8px 0}
+#photoParts small{display:block;margin-top:4px}
+#photoParts input{margin:0}
+#mealPhoto .primary:disabled{opacity:.45}
+</style><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button onclick="backups()">Backup</button><button onclick="settings()">◎ Goal</button></div></header><div id="home">
 <div class=line><button id=date onclick="choose()"></button><div><button onclick="move(-7)" aria-label="Previous week">❮</button><button onclick="today()">Today</button><button onclick="move(7)" aria-label="Next week">❯</button></div></div>
 <div id=week></div><article id=summary></article>
 <button type="button" class="tint accent line" style="width:100%;padding:0 17px;min-height:48px;font-weight:600" onclick="settings()"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M8 7h8M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1M16 16v2"/></svg><span>Calorie calculator</span><span aria-hidden="true" style="font-size:23px">›</span></button>
-<div class=line><h2>Food diary</h2><small id=total></small></div><section id=diary></section><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class=primary style="margin:0" onclick="edit()">＋ Log food</button><button class="tint accent" style="margin:0" onclick="quickCalories()">＋ Add calories</button></div><footer><small>Saved on this device</small></footer></div><div id=extra hidden></div></main><nav id=nav></nav><dialog id=pickerDlg></dialog>
+<div class=line><h2>Food diary</h2><small id=total></small></div><button id="scanBtn" class="tint accent" onclick="openPhoto()"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Estimate from photo</button><section id=diary></section><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class=primary style="margin:0" onclick="edit()">＋ Log food</button><button class="tint accent" style="margin:0" onclick="quickCalories()">＋ Add calories</button></div><footer><small>Saved on this device</small></footer></div><div id=extra hidden></div>
+<div id="settingsPage" hidden>
+<h1>Settings</h1>
+<section class="preferences">
+<button onclick="switchZestLanguage()"><span>Language</span><b id="language">العربية</b></button>
+<button onclick="showColour()"><span>Appearance</span><b><i></i><span>App colour</span> ›</b></button>
+<button onclick="settings()"><span>Daily goal</span><b>Calorie calculator</b></button>
+<button onclick="backups()"><span>Backup &amp; restore</span><b>›</b></button>
+</section></div></main><nav id=nav></nav><dialog id=pickerDlg></dialog>
 <dialog id=sheet><form id=form></form></dialog>
 <script src="foods.js"></script><script>
 const $=id=>document.getElementById(id),sheet=$('sheet'),form=$('form'),types=['Breakfast','Lunch','Dinner','Snacks'],names=['Protein','Carbs','Fat'],fmt=n=>n.toLocaleString('en-US'),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -190,7 +219,7 @@ function fill(r){for(let n of ['name','kcal',...names])$(n).value=r[n]??''}
 if(old){fill(old);let b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete entry';b.onclick=()=>{b.textContent='Confirm deletion';b.onclick=()=>save({...data,rows:data.rows.filter((_,i)=>i!==idx)})};form.append(b)}
 else list.forEach(r=>{let b=document.createElement('button');b.type='button';b.textContent=r.name+' · '+r.kcal+' kcal';b.onclick=()=>fill(r);$('shortcuts').append(b)})
 }
-setInterval(()=>{let now=key(new Date());if(last!=now&&!sheet.open&&!$('pickerDlg').open&&!$('backupDialog').open){if(key(day)==last){today();if(page===3||page===1)render()}last=now}},15000)
+setInterval(()=>{let now=key(new Date());if(last!=now&&!$('mealPhoto').open&&!sheet.open&&!$('pickerDlg').open&&!$('backupDialog').open){if(key(day)==last){today();if(page===3||page===1)render()}last=now}},15000)
 </script><dialog id="appearance" aria-labelledby="colourTitle">
 <div class=line><h2 id="colourTitle">App colour</h2><button class=accent type=button onclick="previewColour(defaultColour)">Reset</button></div>
 <div class="colourPreview"><div><small>Daily goal</small><b id="previewGoal"></b></div><span aria-hidden="true">✓</span></div>
@@ -198,7 +227,7 @@ setInterval(()=>{let now=key(new Date());if(last!=now&&!sheet.open&&!$('pickerDl
 <div class="line customLine"><label for="pickerColour">Custom colour</label><input id="hexColour" aria-label="Hex colour" maxlength="7" spellcheck="false" autocapitalize="characters" autocomplete="off"><input type="color" id="pickerColour"></div>
 <p id=colourHint role=status></p>
 <div class=flex><button class=tint onclick="document.getElementById('appearance').close()">Cancel</button><button id=confirmColour class=primary onclick="saveColour()">Save colour</button></div>
-</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js"></script><script src="sync.js"></script><script src="weight.js"></script><script src="app.js"></script><script src="language.js"></script><script>
+</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js"></script><script src="sync.js"></script><script src="weight.js"></script><dialog id="mealPhoto" aria-labelledby="photoHeading"></dialog><script src="app.js?v=photo1"></script><script src="language.js?v=photo1"></script><script>
 function openGoalLink(){
  if(location.hash==='#calculator' && !sheet.open){
   settings()
@@ -207,4 +236,4 @@ function openGoalLink(){
 }
 window.addEventListener('hashchange',openGoalLink)
 openGoalLink()
-</script></html>
+</script><script src="photo.js"></script></html>
