@@ -46,11 +46,10 @@ nav button{min-width:0;font-size:clamp(10px,2.9vw,12px)}
 #photoParts small{display:block;margin-top:4px}
 #photoParts input{margin:0}
 #mealPhoto .primary:disabled{opacity:.45}
-</style><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button onclick="backups()">Backup</button><button onclick="settings()">◎ Goal</button></div></header><div id="home">
+</style><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button onclick="settings()">◎ Goal</button><button onclick="backups()">Backup</button><button id="gear" aria-label="Settings" onclick="go(page===4?0:4)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.7 2.7 1.9 1.1 2.7-.7 2 3.5-2 2V13l2 2-2 3.6-2.7-.7-1.9 1.1-.7 3h-4l-.7-3-2-1.1-2.6.7-2-3.6 2-2v-2.4l-2-2 2-3.5 2.6.7 2-1.1Z"/><circle cx="12" cy="12" r="3.5"/></svg></button></div></header><div id="home">
 <div class=line><button id=date onclick="choose()"></button><div><button onclick="move(-7)" aria-label="Previous week">❮</button><button onclick="today()">Today</button><button onclick="move(7)" aria-label="Next week">❯</button></div></div>
-<div id=week></div><article id=summary></article>
-<button type="button" class="tint accent line" style="width:100%;padding:0 17px;min-height:48px;font-weight:600" onclick="settings()"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M8 7h8M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1M16 16v2"/></svg><span>Calorie calculator</span><span aria-hidden="true" style="font-size:23px">›</span></button>
-<div class=line><h2>Food diary</h2><small id=total></small></div><button id="scanBtn" class="tint accent" onclick="openPhoto()"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Estimate from photo</button><section id=diary></section><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class=primary style="margin:0" onclick="edit()">＋ Log food</button><button class="tint accent" style="margin:0" onclick="quickCalories()">＋ Add calories</button></div><footer><small>Saved on this device</small></footer></div><div id=extra hidden></div>
+<div id=week></div><article id=summary></article><div id="cards"></div>
+<div class=line><h2>Food diary</h2><small id=total></small></div><button id="scanBtn" class="tint accent" onclick="openPhoto()"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Estimate from photo</button><div id="actions"></div><section id=diary></section><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class=primary style="margin:0" onclick="edit()">＋ Log food</button><button class="tint accent" style="margin:0" onclick="quickCalories()">＋ Add calories</button></div><footer><small>Saved on this device</small></footer></div><div id=extra hidden></div>
 <div id="settingsPage" hidden>
 <h1>Settings</h1>
 <section class="preferences">
@@ -58,22 +57,23 @@ nav button{min-width:0;font-size:clamp(10px,2.9vw,12px)}
 <button onclick="showColour()"><span>Appearance</span><b><i></i><span>App colour</span> ›</b></button>
 <button onclick="settings()"><span>Daily goal</span><b>Calorie calculator</b></button>
 <button onclick="backups()"><span>Backup &amp; restore</span><b>›</b></button>
-</section></div></main><nav id=nav></nav><dialog id=pickerDlg></dialog>
+</section><div id="moreSets"></div></div></main><nav id=nav></nav><dialog id=pickerDlg></dialog>
 <dialog id=sheet><form id=form></form></dialog>
-<script src="foods.js"></script><script>
+<link rel="stylesheet" href="plus.css?r=22"><script src="foods.js"></script><script>
 const $=id=>document.getElementById(id),sheet=$('sheet'),form=$('form'),types=['Breakfast','Lunch','Dinner','Snacks'],names=['Protein','Carbs','Fat'],fmt=n=>n.toLocaleString('en-US'),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let day=new Date(),data=JSON.parse(localStorage.getItem('zest1')||'{"goal":2000,"rows":[]}'),last=key(day)
-function move(n){day.setDate(day.getDate()+n);draw()}
-function today(){day=new Date();draw()}
+function move(n){day.setDate(day.getDate()+n);draw();dashboard()}
+function today(){day=new Date();draw();dashboard()}
 function choose(){openForm('Choose date','<input id=when type=date required value="'+key(day)+'">','View diary',()=>{day=new Date($('when').value+'T12:00');sheet.close();render()})}
 function draw(){
+applyTypes();const targetToday=goalFor(day)
 let start=new Date(day);start.setDate(day.getDate()-day.getDay())
 $('date').textContent=day.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' ⌄'
 $('week').innerHTML=Array.from({length:7},(_,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return '<button class="'+(key(day)==key(d)?'on ':'')+(data.rows.some(r=>r.date==key(d))?'dot':'')+'" onclick="move('+(i-day.getDay())+')"><small>'+d.toLocaleDateString('en-US',{weekday:'short'})+'</small>'+d.getDate()+'</button>'}).join('')
-let rows=data.rows.filter(r=>r.date==key(day)),sum=(arr,k='kcal')=>arr.reduce((a,r)=>a+(r[k]||0),0),cal=sum(rows),left=data.goal-cal
-$('summary').innerHTML='<small>Calories '+(left<0?'over goal':'remaining')+'</small><b>'+fmt(Math.abs(left))+'</b><small>'+fmt(cal)+' of '+fmt(data.goal)+' kcal</small><svg viewBox="0 0 140 145"><path d="M69 24Q73 1 106 4Q100 25 69 24" fill="#398553"/><path d="M70 25Q67 13 58 9" fill="none" stroke="#174534" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="80" r="55" fill="#fff9e6" stroke="#ffaf60" stroke-width="6"/><g transform="translate(70 80)" fill="#ff9140">'+Array.from({length:10},(_,i)=>'<path transform="rotate('+i*36+')" d="M-2 -9Q0 -5 2 -9L13 -40Q14 -46 7 -47Q0 -49 -7 -47Q-14 -46 -13 -40Z"/>').join('')+'</g><circle cx="70" cy="80" r="55" fill="none" stroke="#194932" stroke-width="7" pathLength="100" stroke-dasharray="'+Math.min(100,100*cal/data.goal)+' 100" transform="rotate(-90 70 80)"/></svg><div class=macros>'+names.map((n,i)=>'<div><small><i style="--c:'+['#33765a','#f6843c','#9881cf'][i]+'"></i>'+n+'</small><strong style="font-size:18px;letter-spacing:0">'+(rows.length&&rows.every(r=>r[n]==null)?'—':round(sum(rows,n))+' g'+(rows.some(r=>r[n]==null)?'*':''))+'</strong></div>').join('')+'</div>'
+let rows=data.rows.filter(r=>r.date==key(day)),sum=(arr,k='kcal')=>arr.reduce((a,r)=>a+(r[k]||0),0),cal=sum(rows),left=targetToday-cal
+$('summary').innerHTML='<small>Calories '+(left<0?'over goal':'remaining')+'</small><b>'+fmt(Math.abs(left))+'</b><small>'+fmt(cal)+' of '+fmt(targetToday)+' kcal</small><svg viewBox="0 0 140 145"><path d="M69 24Q73 1 106 4Q100 25 69 24" fill="#398553"/><path d="M70 25Q67 13 58 9" fill="none" stroke="#174534" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="80" r="55" fill="#fff9e6" stroke="#ffaf60" stroke-width="6"/><g transform="translate(70 80)" fill="#ff9140">'+Array.from({length:10},(_,i)=>'<path transform="rotate('+i*36+')" d="M-2 -9Q0 -5 2 -9L13 -40Q14 -46 7 -47Q0 -49 -7 -47Q-14 -46 -13 -40Z"/>').join('')+'</g><circle cx="70" cy="80" r="55" fill="none" stroke="#194932" stroke-width="7" pathLength="100" stroke-dasharray="'+Math.min(100,100*cal/targetToday)+' 100" transform="rotate(-90 70 80)"/></svg><div class=macros>'+names.map((n,i)=>'<div><small><i style="--c:'+['#33765a','#f6843c','#9881cf'][i]+'"></i>'+n+'</small><strong style="font-size:18px;letter-spacing:0">'+(rows.length&&rows.every(r=>r[n]==null)?'—':round(sum(rows,n))+' g'+(rows.some(r=>r[n]==null)?'*':''))+'</strong></div>').join('')+'</div>'
 $('total').textContent=rows.length+' item'+(rows.length==1?'':'s')
-$('diary').innerHTML=types.map((t,i)=>{let list=rows.filter(r=>r.type==i);return '<div class=meal><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="background:'+['#fff1cc','#ffeadb','#ebe7ff','#e5f3de'][i]+'"><path d="'+['M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 7l3 3M21 7l-3 3','M2 11h20q-2 10-10 10T2 11M4 11q-2-7 5-5q3-6 7 0q6-1 4 5M9 6l2 5','M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11ZM18 2v6m-3-3h6','M12 8C1 2 1 17 8 21Q12 20 16 21C23 17 23 2 12 8ZM12 8Q10 1 18 2Q17 6 12 6'][i]+'"/></svg><b class=grow>'+t+'</b><small>'+fmt(sum(list))+' kcal</small><button aria-label="Add '+t+'" onclick="edit('+i+')"><span class=plus>+</span></button></div>'+list.map(r=>'<button class=entry onclick="edit('+i+','+data.rows.indexOf(r)+')"><span class=grow>'+esc(r.name)+'</span>'+r.kcal+' kcal ›</button>').join('')}).join('')+(rows.some(r=>names.some(n=>r[n]==null))?'<p style="padding:0 15px">— Missing macros · * Partial total</p>':'')
+$('diary').innerHTML=types.map((t,i)=>{let list=rows.filter(r=>r.type==i);return '<div class=meal><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="background:'+['#fff1cc','#ffeadb','#ebe7ff','#e5f3de'][i]+'"><path d="'+['M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 7l3 3M21 7l-3 3','M2 11h20q-2 10-10 10T2 11M4 11q-2-7 5-5q3-6 7 0q6-1 4 5M9 6l2 5','M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11ZM18 2v6m-3-3h6','M12 8C1 2 1 17 8 21Q12 20 16 21C23 17 23 2 12 8ZM12 8Q10 1 18 2Q17 6 12 6'][i]+'"/></svg><b class=grow>'+esc(t)+'</b><small>'+fmt(sum(list))+' kcal</small><button aria-label="Add '+esc(t)+'" onclick="edit('+i+')"><span class=plus>+</span></button></div>'+list.map(r=>'<button class=entry onclick="edit('+i+','+data.rows.indexOf(r)+')"><span class=grow>'+esc(r.name)+'</span>'+r.kcal+' kcal ›</button>').join('')}).join('')+(rows.some(r=>names.some(n=>r[n]==null))?'<p style="padding:0 15px">— Missing macros · * Partial total</p>':'')
 }
 function openForm(title,html,action,fn){
 form.innerHTML='<div class=line><h2>'+title+'</h2><button type=button aria-label="Close" onclick="sheet.close()">✕</button></div>'+html+'<p id=error role=alert></p><button class=primary>'+action+'</button>'
@@ -113,7 +113,7 @@ function settings(){
  <div class="tabs" aria-label="Goal method">
  <button type="button" id="gAuto" class="on" aria-pressed="true">Calculate</button>
  <button type="button" id="gManual" aria-pressed="false">Manual</button></div>
- <small>Current goal · ${fmt(data.goal)} kcal/day</small>
+ <button type="button" class="tint accent wide" onclick="sheet.close();targets()">${txt('Macros & weekly plan','المغذيات والخطة الأسبوعية')} ›</button><small>Current goal · ${fmt(data.goal)} kcal/day</small>
  <div id="gFields">
  <div id="planSummary"></div><label>Weight goal<select id="gMode"><option value="-1">Lose weight</option><option value="0" selected>Maintain weight</option><option value="1">Gain weight</option></select></label>
  <div id="planFields" hidden>
@@ -166,7 +166,7 @@ function settings(){
   const amount=mode?Number($('planAmount').value):0,duration=Number($('planTime').value),unit=$('planUnit').value
   const {target,rate,end,delta,error}=planGoal(maintenance,kg,cm,mode,amount,duration,unit,sex)
   if(error){result.textContent=error;return}
-  nextPlan=mode?{mode,amount,duration,unit,target,end:+end.toFixed(2)}:null
+  nextPlan=mode?{mode,amount,duration,unit,target,start:key(new Date()),startKg:kg,end:+end.toFixed(2)}:null
   result.innerHTML='<small>'+tr('Estimated target · kcal/day')+'</small><br><strong class="accent" style="font-size:30px">'+fmt(target)+'</strong><br><small>'+tr('Maintenance')+' '+fmt(maintenance)+' '+tr('kcal')+(mode?' · '+tr(mode<0?'Deficit':'Surplus')+' '+fmt(delta)+' '+tr('kcal'):'')+'</small>'+(mode?'<br><small>'+tr('Goal weight')+' '+nextPlan.end+' '+tr('kg')+' · '+rate.toFixed(2)+' '+tr('kg/week')+'</small>':'')
   submit.disabled=false
   return target
@@ -197,7 +197,7 @@ function quickCalories(){
  openForm('Add calories',`
   <small>${day.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</small>
   <label>Calories (kcal)<input autofocus required type="number" inputmode="numeric" id="quickKcal" min="1" max="99999" step="1" placeholder="e.g. 350"></label>
-  <label>Meal<select id="quickMeal">${types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')}</select></label>
+  <label>Meal<select id="quickMeal">${types.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('')}</select></label>
   <label>Description (optional)<input id="quickName" maxlength="100" placeholder="e.g. Afternoon coffee"></label>`,
   'Add to diary',()=>{
    const kcal=Number($('quickKcal').value)
@@ -211,12 +211,12 @@ function quickCalories(){
 }
 function edit(type=currentMeal(),idx=-1){
 let old=data.rows[idx],list=[...data.rows].reverse().filter(allowed);list=list.filter((r,i)=>list.findIndex(s=>s.name===r.name)==i).slice(0,20)
-openForm(old?'Edit food':'Log food',(old?'':'<button type=button class="tint accent" style="width:100%" onclick="chooseFood(false)">Search foods & recipes</button><div id=shortcuts></div>')+'<label>Meal<select id=type>'+types.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label><label>Food or meal<input required maxlength=100 id=name placeholder="e.g. Chicken and rice"></label><label>Calories (kcal)<input required type=number min=0 max=99999 inputmode=numeric id=kcal placeholder="Total for this serving"></label><div class=flex>'+names.map(n=>'<label>'+n+' (g)<input type=number min=0 max=9999 step=any inputmode=decimal placeholder="Optional" id='+n+'></label>').join('')+'</div>',old?'Save changes':'Add to diary',()=>{
-let r={date:key(day),name:$('name').value.trim(),type:+$('type').value,kcal:+$('kcal').value};if(!allowed(r)){$('error').textContent='This name matches an excluded ingredient.';return}if(!r.name){$('error').textContent='Enter a food name.';return}for(let n of names)r[n]=$(n).value===''?null:+$(n).value
+openForm(old?'Edit food':'Log food',(old?'':'<button type=button class="tint accent" style="width:100%" onclick="chooseFood(false)">Search foods & recipes</button><div id=shortcuts></div>')+'<label>Meal<select id=type>'+types.map((n,i)=>'<option value="'+i+'">'+esc(n)+'</option>').join('')+'</select></label><label>Food or meal<input required maxlength=100 id=name placeholder="e.g. Chicken and rice"></label><label>Calories (kcal)<input required type=number min=0 max=99999 inputmode=numeric id=kcal placeholder="Total for this serving"></label><div class="nutgrid">'+nutrients.map(n=>'<label>'+nutriName(n)+'<input type=number min=0 max=9999 step=any inputmode=decimal placeholder="Optional" id='+n+'></label>').join('')+'</div>',old?'Save changes':'Add to diary',()=>{
+let r={date:key(day),name:$('name').value.trim(),type:+$('type').value,kcal:+$('kcal').value};if(!allowed(r)){$('error').textContent='This name matches an excluded ingredient.';return}if(!r.name){$('error').textContent='Enter a food name.';return}for(let n of nutrients)r[n]=$(n).value===''?null:+$(n).value
 let rows=data.rows.slice();rows[old?idx:rows.length]=r;save({...data,rows})})
 $('type').value=type
-function fill(r){for(let n of ['name','kcal',...names])$(n).value=r[n]??''}
-if(old){fill(old);let b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete entry';b.onclick=()=>{b.textContent='Confirm deletion';b.onclick=()=>save({...data,rows:data.rows.filter((_,i)=>i!==idx)})};form.append(b)}
+function fill(r){for(let n of ['name','kcal',...nutrients])$(n).value=r[n]??''}
+if(old){fill(old);entryTools(old,idx);let b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete entry';b.onclick=()=>{b.textContent='Confirm deletion';b.onclick=()=>save({...data,rows:data.rows.filter((_,i)=>i!==idx)})};form.append(b)}
 else list.forEach(r=>{let b=document.createElement('button');b.type='button';b.textContent=r.name+' · '+r.kcal+' kcal';b.onclick=()=>fill(r);$('shortcuts').append(b)})
 }
 setInterval(()=>{let now=key(new Date());if(last!=now&&!$('mealPhoto').open&&!sheet.open&&!$('pickerDlg').open&&!$('backupDialog').open){if(key(day)==last){today();if(page===3||page===1)render()}last=now}},15000)
@@ -227,7 +227,7 @@ setInterval(()=>{let now=key(new Date());if(last!=now&&!$('mealPhoto').open&&!sh
 <div class="line customLine"><label for="pickerColour">Custom colour</label><input id="hexColour" aria-label="Hex colour" maxlength="7" spellcheck="false" autocapitalize="characters" autocomplete="off"><input type="color" id="pickerColour"></div>
 <p id=colourHint role=status></p>
 <div class=flex><button class=tint onclick="document.getElementById('appearance').close()">Cancel</button><button id=confirmColour class=primary onclick="saveColour()">Save colour</button></div>
-</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js"></script><script src="sync.js"></script><script src="weight.js"></script><dialog id="mealPhoto" aria-labelledby="photoHeading"></dialog><script src="app.js?v=photo1"></script><script src="language.js?v=photo1"></script><script>
+</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js?r=22"></script><script src="sync.js"></script><script src="weight.js?r=22"></script><dialog id="mealPhoto" aria-labelledby="photoHeading"></dialog><script src="plus.js?r=22"></script><script src="app.js?r=22"></script><script src="language.js?r=22"></script><script>
 function openGoalLink(){
  if(location.hash==='#calculator' && !sheet.open){
   settings()
@@ -236,4 +236,4 @@ function openGoalLink(){
 }
 window.addEventListener('hashchange',openGoalLink)
 openGoalLink()
-</script><script src="photo.js"></script></html>
+</script><script src="photo.js?r=22"></script><script src="tools.js?r=22"></script><script>bootPlus()</script></html>

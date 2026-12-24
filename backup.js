@@ -14,7 +14,7 @@ function parseBackup(text){
  function food(f,entry=false){
   check(typeof f?.name==='string'&&f.name.trim().length>0&&num(f.kcal))
   check(names.every(k=>num(f[k])||(entry&&f[k]==null)))
-  check(f.fibre==null||num(f.fibre))
+  check(f.fibre==null||num(f.fibre));check(f.sodium==null||num(f.sodium))
   if(!entry){
    check(positive(f.size)&&['g','ml','serving','piece'].includes(f.unit))
    check(f.id==null||Number.isSafeInteger(f.id))
@@ -42,11 +42,11 @@ function parseBackup(text){
   }
  }
  check(d.heightCm==null||(num(d.heightCm,30)&&d.heightCm<=300))
- return b
+ validateExtras(d);return b
 }
 function csvDiary(rows){
  const quote=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
- return '\ufeff'+[['Date','Meal','Food','kcal','Protein (g)','Carbs (g)','Fat (g)'],...rows.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.type-b.type).map(r=>[r.date,types[r.type],r.name,r.kcal,...names.map(n=>r[n]==null?'':round(r[n]))])].map(row=>row.map(quote).join(',')).join('\r\n')
+ return '\ufeff'+[['Date','Meal','Food','kcal','Protein (g)','Carbs (g)','Fat (g)','Fibre (g)','Sodium (mg)'],...rows.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.type-b.type).map(r=>[r.date,types[r.type],r.name,r.kcal,...nutrients.map(n=>r[n]==null?'':round(r[n]))])].map(row=>row.map(quote).join(',')).join('\r\n')
 }
 function description(d){
  const dates=d.rows.map(r=>r.date).sort()
@@ -67,12 +67,12 @@ function backups(message=''){
    const file=new File([raw],name,{type:csv?'text/csv':'application/json'})
    if(!direct&&navigator.share&&navigator.canShare?.({files:[file]})){
     await navigator.share({files:[file]})
-    note.textContent='Check Files for '+name
+    if(!csv)backupStamp();note.textContent='Check Files for '+name
    }else{
     let url=URL.createObjectURL(file),a=document.createElement('a')
     a.href=url;a.download=name;modal.append(a);a.click();a.remove()
     setTimeout(()=>URL.revokeObjectURL(url),60000)
-    note.textContent='Download requested. Check Files → Downloads for '+name
+    if(!csv)backupStamp();note.textContent='Download requested. Check Files → Downloads for '+name
    }
   }catch(e){note.textContent=e.name==='AbortError'?'Export cancelled.':'Could not share. Try downloading the JSON directly.'}
  }

@@ -169,7 +169,7 @@ function openPhoto(){
  <div class=photoList id=photoHits></div>
  <div class=line style="margin-top:16px"><b>${say('Your plate','طبقك')}</b><small>${say('Grams','غرام')}</small></div><div id=photoParts></div>
  <div class=line style="margin-top:14px"><small>${say('Estimated total','المجموع التقديري')}</small><span id=photoTotal aria-live=polite></span></div>
- <label>${tr('Meal')} · ${date}<select id=photoMeal>${types.map((m,i)=>'<option value="'+i+'">'+tr(m)+'</option>').join('')}</select></label>
+ <label>${tr('Meal')} · ${date}<select id=photoMeal>${types.map((m,i)=>'<option value="'+i+'">'+esc(tr(m))+'</option>').join('')}</select></label>
  <p id=photoError role=alert></p><button class=primary disabled id=photoSave>${tr('Add to diary')}</button></div>`
  $('photoMeal').value=currentMeal()
  const status=$('photoStatus'),choose=$('photoChoose'),file=$('photoFile'),search=$('photoSearch'),saveBtn=$('photoSave')

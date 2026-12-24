@@ -265,7 +265,7 @@ if(arabic){
  function localise(node){
   if(node.nodeType===3){
    const el=node.parentElement
-   if(!el||el.closest('script,style,textarea,#mealPhoto,#language,.entry .grow,.part .grow,#shortcuts')||el.matches('h3:not(#backupDialog h3)'))return
+   if(!el||el.closest('script,style,textarea,.zplus,#mealPhoto,#language,.entry .grow,.part .grow,#shortcuts')||el.matches('h3:not(#backupDialog h3)'))return
    if(el.matches('.item button.grow')){
     const original=node.data.trim()
     if(!basics.some(f=>f.name===original))return
@@ -286,4 +286,4 @@ if(arabic){
  new MutationObserver(list=>{for(const m of list)for(const node of m.addedNodes)if(node.isConnected)localise(node)}).observe(document.body,{subtree:true,childList:true})
 }
 
-try{if(sessionStorage.getItem('zest.returnSettings')){sessionStorage.removeItem('zest.returnSettings');go(4)}}catch{}
+try{if(sessionStorage.getItem('zest.returnSettings')){sessionStorage.removeItem('zest.returnSettings');page=4}}catch{}

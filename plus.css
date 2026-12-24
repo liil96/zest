@@ -1,0 +1,78 @@
+#gear{display:grid;place-items:center;width:42px;padding:0}
+header .flex{flex-wrap:nowrap}
+header button{padding-inline:10px}
+header strong{font-size:clamp(22px,6.7vw,32px)}
+nav::before{width:calc((100% - 10px)/4)}
+nav:not(:has(.active))::before{opacity:0}
+nav button{font-size:12px}
+.zplus .help,.zplus p,#offlineStatus{font-size:14px;line-height:1.5}
+.zplus .wide,.wide{display:block;width:100%;margin-block:10px}
+.zplus h3{margin:18px 0 8px}
+.zplus .switch{display:flex;gap:10px;align-items:center;min-height:46px;font-size:15px;color:inherit;margin:4px 0}
+.zplus input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--lime);flex:none}
+.zplus summary{padding-block:14px;color:var(--lime);cursor:pointer}
+.zplus .days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}
+.zplus .days .switch{flex-direction:column;font-size:11px;gap:5px}
+.zplus fieldset{border:0;margin:0;padding:0}
+#moreSets,.report{margin-top:16px}
+.report{padding:16px}
+.report h2{margin:0 0 6px}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.heat button{min-height:35px;border-radius:10px;padding:0;color:#112021;background:#a1b1ad33}
+.heat .blank{color:var(--muted)}
+.heat .low{background:#8dcce6}
+.heat .match{background:#acf19d}
+.heat .high{background:#ffad76}
+.nutgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.nutgrid b{display:block;margin-top:3px;font-size:15px}
+.nutgrid progress{display:block;accent-color:var(--lime);width:100%;height:6px;margin:5px 0}
+.nutrientRow{margin:12px 0 2px}
+.weekbudget{margin-top:10px;font-size:14px}
+.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.toolgrid button{margin:0;padding:4px;font-size:14px}
+#actions .tint{border-radius:15px}
+#form button:disabled{opacity:.6}
+#form input[type=file]{padding:10px;font-size:14px}
+#cards:empty{display:none}
+#cards>small{font-size:11px}
+#cards{padding-inline:4px}
+#pinLock::backdrop{background:#101816}
+#pinLock{max-width:360px}
+.zplus a{color:var(--lime)}
+[data-ring="1"] #summary svg :is(path,g),[data-ring="2"] #summary svg :is(path,g){display:none}
+[data-ring="1"] #summary svg circle:first-of-type,[data-ring="2"] #summary svg circle:first-of-type{fill:none;stroke:#ffffff38}
+[data-ring="2"] #summary svg circle:first-of-type{stroke-dasharray:5 4}
+[data-ring="2"] #summary svg circle:last-child{stroke-width:4}
+@keyframes sweepZ{from{stroke-dasharray:0 100}}
+@media(prefers-reduced-motion:no-preference){html:not(.still) #summary svg circle:last-child{animation:sweepZ .65s ease-out}}
+html.light{color-scheme:light;--surface:#fff;--edge:#cedbd5;--muted:#445952;--ink:#f2f6f3;--lime:#14573f!important}
+html.light body{background:linear-gradient(150deg,#e0f4e8,#f4f7fa 48%,#e0efec) fixed!important;color:#102c26}
+html.light :is(section,dialog,header button,nav,.white,.tint,.box,.tabs,article,article.wlatest,#shortcuts button,.part,.entry,.chart,.item,.meal){color:#17352e!important;background:#ffffffed!important;border-color:#cedbd5!important;box-shadow:0 5px 18px #19394809}
+html.light :is(input,select,textarea){background:#edf4f0;color:#102c26;border-color:#cadcd5}
+html.light :is(.primary,.on,.selected,.plus,header .on){background:var(--tone-accent,#bcf394)!important;color:#10231b!important}
+html.light :is(small,p,label,article small,.sub,.stat small,nav button,.pair b,.macros strong,article b,.wlatest b,.box b,.item small,#date,#week button,.chart b,.whistory b,.bar small){color:#28483c!important}
+html.light :is(.accent,nav .active,.preferences b,.zplus a){color:#175740!important}
+html.light .danger,html.light #error{color:#a72828}
+html.light nav::before{background:#c9efda!important}
+html.light .wplot text{fill:#28483c}
+html.light #summary svg circle:last-child{stroke:#19644b!important}
+html.light .plot .bar i{background-color:#2f8061}
+html.light .heat .blank{background:#deebe6}
+html.masked :is(#summary,#cards,.entry,.meal small,.chart,.wlatest,.report,#photoTotal,#planSummary,.whistory,#parts,#results,.weightStats,#extra .zplus.line p){filter:blur(9px);user-select:none}
+@media(max-width:390px){header strong svg{width:24px}header .flex{gap:3px}header button{font-size:13px;padding-inline:8px}#gear{width:36px}}
+@media(max-width:345px){header{gap:1px}header strong svg{display:none}header button{padding-inline:6px}}
+html.light body::before{display:none}
+html.light #summary svg circle:first-of-type{stroke:#a6bfb5}
+html.light #summary .macros{border-color:#cedbd5}
+html.light #week .on small{color:#10231b!important}
+html.light .bar:focus small,html.light .goalLine small{background:#ecf6f2}
+html.light .primary,html.light button.on,html.light .selected{color:#101d1a!important}
+#cards .nutgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#cards .nutgrid div{min-width:0}
+#cards .nutgrid small{font-size:12px}
+#cards .nutgrid b{font-size:14px}
+#favRail{display:flex;overflow:auto;gap:7px;scrollbar-width:none}
+#favRail button{flex-shrink:0;max-width:85%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+html.masked #favRail{filter:blur(8px)}
+.zplus div b,.meal .grow{overflow-wrap:anywhere}
+html.light .on small{color:#17352e!important}

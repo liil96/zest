@@ -104,5 +104,5 @@ function weightPage(){
  html+='<div class=line><h2>All weigh-ins</h2><button class=accent onclick="weightShift(0)">Current period</button></div>'
  html+='<small>Change compares the first and last weigh-ins in the selected period. Tap an entry to edit.</small>'
  if(all.length)html+='<section class=whistory>'+all.reverse().map(w=>'<button class=entry onclick="weightForm(\''+w.date+'\')"><span>'+dateText(w.date)+(data.heightCm?'<small class=sub>BMI '+bmi(w.kg).toFixed(1)+'</small>':'')+'</span><b>'+weightNum(w.kg)+' kg　›</b></button>').join('')+'</section>'
- $('extra').innerHTML=html
+ $('extra').innerHTML=html;weightExtras()
 }
