@@ -4,9 +4,31 @@
 article{background:#dff4b9;border-radius:28px;padding:22px;position:relative;overflow:hidden}article b{display:block;font-size:clamp(36px,11vw,54px);letter-spacing:-2px;margin:5px 0}article small{color:#35533c}article svg{position:absolute;width:38%;height:135px;right:3%;top:8px}.macros{display:flex;border-top:1px solid #bfd99a;margin-top:20px;padding-top:15px}.macros div{flex:1}.macros div+div{padding-left:14px;border-left:1px solid #bfd99a}.macros small{display:block;margin-bottom:5px}.macros i{display:inline-block;background:var(--c);width:8px;height:8px;border-radius:8px;margin-right:5px}
 section{background:white;border-radius:22px;overflow:hidden;border:1px solid #eceee7}.meal,.entry{padding:12px 15px;width:100%;text-align:left}.meal+.meal,.entry{border-top:1px solid #edf0e9}.grow{flex:1;overflow-wrap:anywhere}.plus{font-size:23px;background:#eff5e8;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-weight:400}.meal svg{width:40px;height:40px;border-radius:14px;padding:8px;margin-right:4px}.entry{font-size:15px;font-weight:500;padding-left:24px}.primary{width:100%;min-height:52px;margin-top:16px}dialog{width:min(96%,490px);border:0;border-radius:24px;padding:20px;color:inherit;max-height:90dvh}dialog::backdrop{background:#0c271d66}dialog h2{margin:5px 0}label{display:block;margin-top:14px}input,select{width:100%;min-width:0;background:#f4f6ef;display:block;margin-top:5px;font-size:16px;color:#163e31}label{min-width:0}.flex label{flex:1}p{font-size:14px;color:#637266;line-height:1.45}.danger{color:#ae3223;width:100%;margin-top:10px}#shortcuts{display:flex;overflow:auto;gap:8px;margin-top:12px}#shortcuts button{font-size:14px;white-space:nowrap;background:#f0f5e5}#date{font-size:18px;padding:0}#picker{position:absolute;opacity:0;width:1px;pointer-events:none}footer{text-align:center;margin-top:16px}
 </style>
-<link rel=stylesheet href="night.css"><link rel="stylesheet" href="colour.css"><script src="colour.js"></script><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button id="paint" aria-label="App colour" title="App colour" onclick="showColour()"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c2 0 2.7-1.7 1.7-3.1-1.2-1.9-.1-3.9 2.3-3.9h2c2.5 0 4-1.6 4-4C22 6.2 17.8 2 12 2Z"/><g fill="currentColor" stroke="none"><circle cx="6.7" cy="12" r="1.35"/><circle cx="9.3" cy="7.6" r="1.35"/><circle cx="14.3" cy="7.3" r="1.35"/><circle cx="17.7" cy="10.7" r="1.35"/></g></svg></button><button onclick="backups()">Backup</button><button onclick="settings()">◎ &nbsp;Goal</button></div></header><div id="home">
+<link rel=stylesheet href="night.css"><link rel="stylesheet" href="colour.css"><script src="colour.js"></script><style>
+header{flex-wrap:wrap}header .flex{gap:5px;flex-wrap:wrap}header button{padding-inline:10px}
+#language{font-size:14px;color:var(--lime);min-width:56px}
+html[dir=rtl] *{letter-spacing:normal!important}
+[dir=rtl] article svg{right:auto;left:3%}
+[dir=rtl] :is(.item .grow,.meal,.entry,.part,.box,.chart){text-align:start}
+[dir=rtl] :is(.wplot,.plot,input[type=date],input[type=number],#hexColour){direction:ltr}
+[dir=rtl] input[type=number]{text-align:right}
+[dir=rtl] :is(.chart,.stat,.tabs,.macros) small{white-space:normal}
+[dir=rtl] .tabs button{padding:4px 6px;font-size:14px}
+[dir=rtl] #week small{font-size:11px}
+[dir=rtl] :is(#date,.line button){padding-inline:7px}
+[dir=rtl] :is(.line,h1,h2){flex-wrap:wrap}
+[dir=rtl] .line label{min-width:0}
+#planFields{display:grid;grid-template-columns:1.4fr 1fr 1.25fr;gap:7px}
+#planFields[hidden]{display:none}
+#planFields label{display:flex;flex-direction:column;justify-content:end}
+#planFields select{padding-inline:4px}
+#form .primary:disabled{opacity:.48}
+#planSummary{line-height:1.6;font-size:14px;margin-top:8px;color:var(--lime)}
+@media(max-width:420px){header .flex{width:100%;justify-content:space-between}header strong{font-size:23px}header button{padding-inline:10px}}
+</style><main><header><strong><svg width="32" height="34" viewBox="0 0 34 36" style="vertical-align:bottom"><circle cx="16" cy="21" r="14" fill="#ff873d"/><path d="M15 9Q16 -1 32 1Q28 12 15 9" fill="#287250"/></svg> Zest</strong><div class=flex><button id="language" type="button" onclick="switchZestLanguage()">العربية</button><button id="paint" aria-label="App colour" title="App colour" onclick="showColour()"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c2 0 2.7-1.7 1.7-3.1-1.2-1.9-.1-3.9 2.3-3.9h2c2.5 0 4-1.6 4-4C22 6.2 17.8 2 12 2Z"/><g fill="currentColor" stroke="none"><circle cx="6.7" cy="12" r="1.35"/><circle cx="9.3" cy="7.6" r="1.35"/><circle cx="14.3" cy="7.3" r="1.35"/><circle cx="17.7" cy="10.7" r="1.35"/></g></svg></button><button onclick="backups()">Backup</button><button onclick="settings()">◎ Goal</button></div></header><div id="home">
 <div class=line><button id=date onclick="choose()"></button><div><button onclick="move(-7)" aria-label="Previous week">❮</button><button onclick="today()">Today</button><button onclick="move(7)" aria-label="Next week">❯</button></div></div>
 <div id=week></div><article id=summary></article>
+<button type="button" class="tint accent line" style="width:100%;padding:0 17px;min-height:48px;font-weight:600" onclick="settings()"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M8 7h8M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1M16 16v2"/></svg><span>Calorie calculator</span><span aria-hidden="true" style="font-size:23px">›</span></button>
 <div class=line><h2>Food diary</h2><small id=total></small></div><section id=diary></section><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class=primary style="margin:0" onclick="edit()">＋ Log food</button><button class="tint accent" style="margin:0" onclick="quickCalories()">＋ Add calories</button></div><footer><small>Saved on this device</small></footer></div><div id=extra hidden></div></main><nav id=nav></nav><dialog id=pickerDlg></dialog>
 <dialog id=sheet><form id=form></form></dialog>
 <script src="foods.js"></script><script>
@@ -29,17 +51,34 @@ form.innerHTML='<div class=line><h2>'+title+'</h2><button type=button aria-label
 form.onsubmit=e=>{e.preventDefault();fn()};sheet.showModal()}
 function save(next){try{localStorage.setItem('zest1',JSON.stringify(next))}catch{$('error').textContent='Storage unavailable. Changes could not be saved.';return}data=next;sheet.close();render()}
 // Health Canada, Dietary Reference Intakes, adult EER equations (19+).
-function energyGoal(sex,level,age,kg,cm,mode){
+function energyGoal(sex,level,age,kg,cm){
  const equations={
   male:[[753.07,6.5,14.10],[581.47,8.30,14.94],[1004.82,6.52,15.91],[-517.88,15.61,19.11]],
   female:[[584.90,5.72,11.71],[575.77,6.60,12.14],[710.25,6.54,12.34],[511.83,9.07,12.56]]
  }
  const [base,h,w]=equations[sex][level]
  const daily=base-(sex==='male'?10.83:7.01)*age+h*cm+w*kg
- return {maintenance:Math.round(daily),target:Math.round(daily*(1+mode/100))}
+ return Math.round(daily)
+}
+function planGoal(maintenance,kg,cm,mode,amount,duration,unit,sex){
+ const days=duration*(unit==='weeks'?7:365.25/12)
+ const end=kg+mode*amount
+ const delta=mode?Math.round(amount*7700/days):0
+ const target=maintenance+mode*delta
+ const rate=mode?amount*7/days:0
+ if(mode<0 && end/(cm/100)**2<18.5)return {error:tr('Target weight is too low. Choose a smaller loss or speak to a dietitian.')}
+ const cap=mode<0?Math.min(750,maintenance-(sex==='male'?1500:1200),maintenance*.25):500
+ if(target<1200 && mode>=0 || mode<0 && cap<=0)return {error:tr('Please ask a dietitian for an individual estimate.')}
+ if(mode && amount*7700/days>cap){
+  const weeks=Math.ceil(amount*7700/(7*cap))
+  return {error:tr('Try a longer timeframe. Minimum weeks for this amount')+' · '+weeks}
+ }
+ return {target,rate,end,delta}
+
 }
 function settings(){
  let auto=true
+ let nextPlan=null
  const latest=sortedWeight(data.weights||[]).filter(r=>r.date<=key(new Date())).pop()
  openForm('Daily goal',`
  <div class="tabs" aria-label="Goal method">
@@ -47,7 +86,12 @@ function settings(){
  <button type="button" id="gManual" aria-pressed="false">Manual</button></div>
  <small>Current goal · ${fmt(data.goal)} kcal/day</small>
  <div id="gFields">
- <label>Weight goal<select id="gMode"><option value="-10">Lose weight (−10%)</option><option value="0" selected>Maintain weight</option><option value="10">Gain weight (+10%)</option></select></label>
+ <div id="planSummary"></div><label>Weight goal<select id="gMode"><option value="-1">Lose weight</option><option value="0" selected>Maintain weight</option><option value="1">Gain weight</option></select></label>
+ <div id="planFields" hidden>
+ <label><span id="amountTitle">Loss (kg)</span><input required disabled type="number" step="0.01" min="0.01" max="300" id="planAmount" inputmode="decimal" placeholder="5"></label>
+ <label>Duration<input required disabled type="number" step="1" min="1" max="520" id="planTime" inputmode="numeric" placeholder="12"></label>
+ <label>Unit<select id="planUnit"><option value="weeks">Weeks</option><option value="months">Months</option></select></label>
+ </div>
  <div class="flex">
  <label>Weight (kg)<input id="gKg" type="number" inputmode="decimal" min="25" max="500" step="any" required placeholder="kg"></label>
  <label>Height (cm)<input id="gCm" type="number" inputmode="decimal" min="100" max="250" step="any" required placeholder="cm"></label></div>
@@ -57,32 +101,44 @@ function settings(){
  <label>Activity level<select id="gLevel" required><option value="">Select typical activity</option><option value="0">Inactive</option><option value="1">Low active</option><option value="2">Active</option><option value="3">Very active</option></select></label>
  <small id="gHint" style="display:block;margin:7px 0 12px;line-height:1.4">Include work, walking and workouts across a typical week.</small>
  <div class="box" role="status" aria-live="polite" id="gResult" style="padding:14px;line-height:1.45"></div>
- <small style="display:block;margin-top:10px;line-height:1.4">For adults 19+ outside pregnancy and breastfeeding. Uses <a style="color:var(--lime)" href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html" target="_blank" rel="noopener noreferrer">Health Canada energy equations</a>. Zest adjusts maintenance by 10% for loss or gain. Only the daily target is saved.</small>
+ <small style="display:block;margin-top:10px;line-height:1.4">For adults 19+ outside pregnancy and breastfeeding. Uses <a style="color:var(--lime)" href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html" target="_blank" rel="noopener noreferrer">Health Canada energy equations</a>. Weight change uses a rough 7,700 kcal/kg estimate. Review your progress regularly. Only the target and plan summary are saved.</small>
  </div>
  <div id="gCustom" hidden><label>Calories per day<input type="number" inputmode="numeric" min="1" max="99999" required disabled id="target" value="${data.goal}"></label></div>
  <small style="display:block;margin-top:10px">Changes apply to every diary day.</small>`,'Save goal',()=>{
   const goal=auto?preview():Number($('target').value)
-  if(goal)save({...data,goal})
+  if(goal)save({...data,goal,goalPlan:auto?nextPlan:null})
  })
  const submit=form.querySelector('button.primary')
  $('gKg').value=latest?.kg??''
  $('gCm').value=data.heightCm??''
+ const old=data.goalPlan
+ if(old && old.target===data.goal && [-1,1].includes(old.mode) && Number.isFinite(old.end) && Number.isFinite(old.amount) && Number.isInteger(old.duration)){
+  $('planSummary').textContent=tr('Saved plan')+' · '+(old.mode<0?'−':'+')+old.amount+' '+tr('kg')+' / '+old.duration+' '+tr(old.unit==='months'?'Months':'Weeks')+' · '+tr('Goal weight')+' '+old.end+' '+tr('kg')
+  $('gMode').value=old.mode
+  $('planAmount').value=old.amount
+  $('planTime').value=old.duration
+  $('planUnit').value=old.unit==='months'?'months':'weeks'
+ }
  function preview(){
   const level=$('gLevel').value,mode=Number($('gMode').value)
+  $('planFields').hidden=!mode
+  $('planTime').disabled=$('planAmount').disabled=!mode
+  $('amountTitle').textContent=tr(mode<0?'Loss (kg)':'Gain (kg)')
   const kg=Number($('gKg').value),cm=Number($('gCm').value)
   $('gHint').textContent=['Mostly seated with little extra movement.','Mostly seated with some regular walking or light exercise.','Regular moderate exercise or a job with plenty of movement.','Strenuous training or heavy physical work most days.'][level]||'Include work, walking and workouts across a typical week.'
   const result=$('gResult')
   submit.disabled=true
   if(!form.checkValidity()){
-   result.textContent=Array.from($('gFields').querySelectorAll('input')).find(i=>!i.validity.valid&&!i.validity.valueMissing)?.validationMessage||'Complete the fields to see your daily target.'
+   result.textContent=Array.from($('gFields').querySelectorAll('input')).find(i=>!i.validity.valid&&!i.validity.valueMissing)?tr('Check the numbers and age (19+).'):tr('Complete the fields to see your daily target.')
    return
   }
-  const {maintenance,target}=energyGoal($('gSex').value,level,Number($('gAge').value),kg,cm,mode)
-  if((mode<0&&kg/(cm/100)**2<18.5)||target<1200){
-   result.textContent='Zest can’t suggest this target. Ask a dietitian for a personalised estimate.'
-   return
-  }
-  result.innerHTML='<small>Estimated target · kcal/day</small><br><strong class="accent" style="font-size:30px">'+fmt(target)+'</strong><br><small>Maintenance '+fmt(maintenance)+' kcal'+(mode?' · '+(mode>0?'+':'−')+fmt(Math.abs(target-maintenance))+' kcal':'')+'</small>'
+  const sex=$('gSex').value
+  const maintenance=energyGoal(sex,level,Number($('gAge').value),kg,cm)
+  const amount=mode?Number($('planAmount').value):0,duration=Number($('planTime').value),unit=$('planUnit').value
+  const {target,rate,end,delta,error}=planGoal(maintenance,kg,cm,mode,amount,duration,unit,sex)
+  if(error){result.textContent=error;return}
+  nextPlan=mode?{mode,amount,duration,unit,target,end:+end.toFixed(2)}:null
+  result.innerHTML='<small>'+tr('Estimated target · kcal/day')+'</small><br><strong class="accent" style="font-size:30px">'+fmt(target)+'</strong><br><small>'+tr('Maintenance')+' '+fmt(maintenance)+' '+tr('kcal')+(mode?' · '+tr(mode<0?'Deficit':'Surplus')+' '+fmt(delta)+' '+tr('kcal'):'')+'</small>'+(mode?'<br><small>'+tr('Goal weight')+' '+nextPlan.end+' '+tr('kg')+' · '+rate.toFixed(2)+' '+tr('kg/week')+'</small>':'')
   submit.disabled=false
   return target
  }
@@ -142,4 +198,13 @@ setInterval(()=>{let now=key(new Date());if(last!=now&&!sheet.open&&!$('pickerDl
 <div class="line customLine"><label for="pickerColour">Custom colour</label><input id="hexColour" aria-label="Hex colour" maxlength="7" spellcheck="false" autocapitalize="characters" autocomplete="off"><input type="color" id="pickerColour"></div>
 <p id=colourHint role=status></p>
 <div class=flex><button class=tint onclick="document.getElementById('appearance').close()">Cancel</button><button id=confirmColour class=primary onclick="saveColour()">Save colour</button></div>
-</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js"></script><script src="sync.js"></script><script src="weight.js"></script><script src="app.js"></script></html>
+</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js"></script><script src="sync.js"></script><script src="weight.js"></script><script src="app.js"></script><script src="language.js"></script><script>
+function openGoalLink(){
+ if(location.hash==='#calculator' && !sheet.open){
+  settings()
+  history.replaceState(null,'',location.pathname+location.search)
+ }
+}
+window.addEventListener('hashchange',openGoalLink)
+openGoalLink()
+</script></html>
