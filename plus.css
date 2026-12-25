@@ -30,7 +30,6 @@ nav button{font-size:12px}
 .weekbudget{margin-top:10px;font-size:14px}
 .toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 .toolgrid button{margin:0;padding:4px;font-size:14px}
-#actions .tint{border-radius:15px}
 #form button:disabled{opacity:.6}
 #form input[type=file]{padding:10px;font-size:14px}
 #cards:empty{display:none}
@@ -71,8 +70,12 @@ html.light .primary,html.light button.on,html.light .selected{color:#101d1a!impo
 #cards .nutgrid div{min-width:0}
 #cards .nutgrid small{font-size:12px}
 #cards .nutgrid b{font-size:14px}
-#favRail{display:flex;overflow:auto;gap:7px;scrollbar-width:none}
-#favRail button{flex-shrink:0;max-width:85%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-html.masked #favRail{filter:blur(8px)}
 .zplus div b,.meal .grow{overflow-wrap:anywhere}
 html.light .on small{color:#17352e!important}
+.scanModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}
+.scanModes button,.mealMenu button{white-space:normal;min-height:48px;overflow-wrap:anywhere;border-radius:18px}
+.mealMenu .scanModes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:12px 6px}
+.mealMenu small{font-size:13px}
+.scanModes button[aria-pressed=true]{color:var(--lime);background:color-mix(in srgb,var(--lime) 15%,transparent);box-shadow:inset 0 0 0 1px currentColor}
+#scanDialog input{min-width:0}
+#scanError{color:#ff8374}

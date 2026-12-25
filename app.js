@@ -25,7 +25,7 @@ if(page===4){settingsExtras();$('extra').hidden=true;return}
 if(page==1)return weightPage()
 if(page==3)return trends()
 if(!page)return
-$('extra').innerHTML='<div class=line><h1>My recipes</h1><button class="on" onclick="recipeForm()">＋ New recipe</button></div><button class="tint accent" style="width:100%;margin:0 0 12px" onclick="myIngredients()">My ingredients · Add or edit</button><button class="tint accent" style="width:100%;margin:0 0 12px" onclick="prepZ()">'+txt("Meal prep & portions","تحضير الوجبات والحصص")+'</button><input type=search id=query placeholder="Search my recipes" oninput="browse()"><section id=results></section>'
+$('extra').innerHTML='<div class=line><h1>My recipes</h1><button class="on" onclick="recipeForm()">＋ New recipe</button></div><button class="tint accent" style="width:100%;margin:0 0 12px" onclick="myIngredients()">My ingredients · Add or edit</button><input type=search id=query placeholder="Search my recipes" oninput="browse()"><section id=results></section>'
 browse()
 }
 function matching(arr,s){
@@ -81,6 +81,7 @@ isPart=false;onlyMine=true;meal=defaultMeal();picker('');pd.showModal()
 }
 function picker(value){
 pd.innerHTML='<div class=line><h2>'+(onlyMine?'My ingredients':isPart?'Add ingredient':'Choose food')+'</h2><button aria-label="Close picker" onclick="pd.close()">✕</button></div><input type=search id=search placeholder="Search '+(onlyMine?'my':fmt(basics.length))+' ingredients" oninput="pickList()"><div class=line><small id=found></small><button class=accent onclick="customForm()">＋ New ingredient</button></div><div id=picklist></div><small class=sub>Use halal-sourced meat and check packaged ingredients. Estimates per label or 100 g. Trace values rounded to 0.</small>'
+$('search').insertAdjacentHTML('beforebegin',scanButton('picker'))
 $('search').value=value;pickList()
 }
 function pickList(more=false){
@@ -95,6 +96,7 @@ let previous=$('search').value
 let legacy=f&&f.unit!=='g'
 pd.innerHTML='<form id=custom><div class=line><h2>'+(f?'Edit':'New')+' ingredient</h2><button type=button id=back>Back</button></div><label>Name<input required maxlength=80 id=cname value="'+esc(f?.name||previous)+'"></label>'+(legacy?'<p>Enter the measured weight of '+badge(f)+' to use grams. The amounts below are for that label portion.</p>':'')+field('csize','Label weight (g)',legacy?'':f?.size??100,.01)+field('ckcal','Calories for this weight',f?.kcal)+'<div class=flex>'+names.map(n=>field('c'+n,n+' (g)',f?.[n])).join('')+'</div><p>Enter the values for the weight on the label. Check halal sourcing before saving.</p><p id=cerror role=alert></p><button class=primary>Save ingredient</button>'+(f?'<button type=button class=danger id=erase>Delete ingredient</button>':'')+'</form>'
 $('custom').querySelector('.flex').insertAdjacentHTML('afterend',microFields('c',f))
+if(!f)$('custom').querySelector('.line').insertAdjacentHTML('afterend',scanButton('custom'))
 $('back').onclick=()=>picker(previous)
 function commit(foods,query){
 let next={...data,foods}

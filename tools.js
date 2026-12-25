@@ -51,14 +51,40 @@ function parseLabel(raw){
  if(sodium)out.sodium=+sodium[1]*(/^(g|غ)$/i.test(sodium[2])?1000:1)
  return out
 }
-function scanFood(label){
+function scanFood(label=false,context='meal',chosen=currentMeal()){
+ const dlg=$('scanDialog')
+ function dismiss(){dlg.close();dlg.replaceChildren()}
+ function scannerPanel(title,body,submit,action){
+  const modes=[txt('Barcode','باركود'),txt('Scan label','مسح الملصق')]
+  dlg.innerHTML='<form id="scanForm"><div class="line"><h2 id="scanTitle">'+title+'</h2><button type="button" id="exitScan" aria-label="'+tr('Close')+'">✕</button></div><div class="scanModes">'+modes.map((m,i)=>'<button type="button" aria-pressed="'+(i===+label)+'">'+m+'</button>').join('')+'</div>'+body+'<p role="alert" id="scanError"></p><button class="primary">'+action+'</button></form>'
+  $('exitScan').onclick=dismiss
+  dlg.oncancel=()=>dlg.replaceChildren()
+  dlg.querySelectorAll('.scanModes button').forEach((b,i)=>b.onclick=()=>{
+   if(i===+label)return
+   const fields=['scanName','sSize',...labels.map(n=>'sc'+n)].map(id=>[id,val(id)])
+   scanFood(!!i,context,chosen)
+   fields.forEach(([id,v])=>$(id).value=v)
+  })
+  $('scanForm').onsubmit=e=>{e.preventDefault();submit()}
+  if(!dlg.open)dlg.showModal()
+  dlg.scrollTop=0
+ }
+ const library=context==='picker'&&onlyMine
  const labels=['kcal',...nutrients]
- panel(label?txt('Nutrition label','ملصق التغذية'):txt('Barcode','باركود'),hint(label?txt('Photograph one nutrition column. Text recognition runs here after a download. Verify the serving weight and all values.','صوّر عمودًا واحدًا من الملصق. تتم القراءة على الجهاز بعد التنزيل. راجع الحصة وجميع القيم.'):txt('Use a clear barcode photo or type the number. Lookup sends only the code to Open Food Facts. Check the label and halal source.','صوّر الباركود أو أدخل رقمه. يرسل البحث الرقم فقط إلى Open Food Facts. تحقق من الملصق والمصدر الحلال.'))+'<input type=file accept="image/*" id=scanFile>'+(label?'':'<div class=flex><input id=ean placeholder="EAN / UPC" inputmode=numeric>'+act(txt('Look up','بحث'),'lookupZ()')+'</div><small><a href="https://world.openfoodfacts.org/" rel="noopener" target="_blank">Open Food Facts · ODbL</a></small>')+'<p role=status id=scanStatus></p><label>'+tr('Name')+'<input id=scanName maxlength=80 required></label><div class=nutgrid>'+inputZ('sSize',txt('Basis (g)','الكمية (غ)'),'',.01,99999,'any',true)+labels.map(n=>inputZ('sc'+n,n==='kcal'?tr(n):nutriName(n),'',0,99999,'any',!['fibre','sodium'].includes(n))).join('')+'</div>'+hint(txt('Save as a custom ingredient, then choose how much you ate.','احفظه مكوّنًا ثم اختر الكمية التي تناولتها.')),()=>{
+ scannerPanel(label?txt('Nutrition label','ملصق التغذية'):txt('Barcode','باركود'),hint(label?txt('Photograph one nutrition column. Text recognition runs here after a download. Verify the serving weight and all values.','صوّر عمودًا واحدًا من الملصق. تتم القراءة على الجهاز بعد التنزيل. راجع الحصة وجميع القيم.'):txt('Use a clear barcode photo or type the number. Lookup sends only the code to Open Food Facts. Check the label and halal source.','صوّر الباركود أو أدخل رقمه. يرسل البحث الرقم فقط إلى Open Food Facts. تحقق من الملصق والمصدر الحلال.'))+'<input type=file accept="image/*" id=scanFile>'+(label?'':'<div class=flex><input id=ean placeholder="EAN / UPC" inputmode=numeric>'+act(txt('Look up','بحث'),'lookupZ()')+'</div><small><a href="https://world.openfoodfacts.org/" rel="noopener" target="_blank">Open Food Facts · ODbL</a></small>')+'<p role=status id=scanStatus></p><label>'+tr('Name')+'<input id=scanName maxlength=80 required></label><div class=nutgrid>'+inputZ('sSize',txt('Basis (g)','الكمية (غ)'),'',.01,99999,'any',true)+labels.map(n=>inputZ('sc'+n,n==='kcal'?tr(n):nutriName(n),'',0,99999,'any',!['fibre','sodium'].includes(n))).join('')+'</div>',()=>{
   const obj={id:Date.now(),name:val('scanName').trim(),unit:'g',size:num('sSize')}
-  if(!obj.name||!allowed(obj)){$('error').textContent=txt('Check the name and ingredients.','تحقق من الاسم والمكونات.');return}
+  if(!obj.name||!allowed(obj)){$('scanError').textContent=txt('Check the name and ingredients.','تحقق من الاسم والمكونات.');return}
   labels.forEach(n=>obj[n]=val('sc'+n)===''?null:num('sc'+n))
-  if(writeZ({...data,foods:[obj,...data.foods]})){sheet.close();portion(obj)}
- },txt('Save & choose portion','حفظ وتحديد الحصة'))
+  if(context==='custom'){
+   for(const k of ['name','size',...labels])$('c'+k).value=obj[k]??''
+   dismiss();return
+  }
+  if(!writeZ({...data,foods:[obj,...data.foods]}))return
+  dismiss()
+  if(library){picker(obj.name);return}
+  if(context==='picker'){pickItems=[obj];picked(0);return}
+  sheet.close();portion(obj,chosen)
+ },context==='custom'?txt('Use values','استخدام القيم'):library?txt('Save ingredient','حفظ المكوّن'):context==='picker'&&isPart?txt('Save & weigh ingredient','حفظ ووزن المكوّن'):txt('Save & choose portion','حفظ وتحديد الحصة'))
  const status=$('scanStatus')
  function fillScan(f){
   if(!status.isConnected)return
@@ -144,12 +170,12 @@ function transfer(){
   }catch{error()}
  }
 }
-function offlineText(){if($('offlineStatus'))$('offlineStatus').textContent=localStorage.getItem('zest.cached')==='22'?txt('Offline diary ready · scanners and sync need internet.','السجل متاح بلا اتصال. المسح والمزامنة يحتاجان الإنترنت.'):txt('Connect once to cache the diary for offline use.','اتصل مرة لتجهيز السجل بلا إنترنت.')}
+function offlineText(){if($('offlineStatus'))$('offlineStatus').textContent=localStorage.getItem('zest.cached')==='23'?txt('Offline diary ready · scanners and sync need internet.','السجل متاح بلا اتصال. المسح والمزامنة يحتاجان الإنترنت.'):txt('Connect once to cache the diary for offline use.','اتصل مرة لتجهيز السجل بلا إنترنت.')}
 function bootPlus(){
  render()
  lockZ()
  setInterval(tick,1000)
  let left
  document.addEventListener('visibilitychange',()=>{if(document.hidden)left=Date.now();else if(left&&Date.now()-left>60000)lockZ()})
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{localStorage.setItem('zest.cached','22');offlineText()}).catch(()=>{})
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{localStorage.setItem('zest.cached','23');offlineText()}).catch(()=>{})
 }

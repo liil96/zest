@@ -154,7 +154,7 @@ function photoRecognise(canvas,progress,finish,failed){
  photoWorker.postMessage({pixels,w,h,task},[pixels.buffer])
  photoTimer=setTimeout(()=>fail('Timeout'),150000)
 }
-function openPhoto(){
+function openPhoto(type=currentMeal()){
  const modal=$('mealPhoto'),date=key(day)
  const parts=[]
  let canvas,job=0
@@ -171,7 +171,7 @@ function openPhoto(){
  <div class=line style="margin-top:14px"><small>${say('Estimated total','المجموع التقديري')}</small><span id=photoTotal aria-live=polite></span></div>
  <label>${tr('Meal')} · ${date}<select id=photoMeal>${types.map((m,i)=>'<option value="'+i+'">'+esc(tr(m))+'</option>').join('')}</select></label>
  <p id=photoError role=alert></p><button class=primary disabled id=photoSave>${tr('Add to diary')}</button></div>`
- $('photoMeal').value=currentMeal()
+ $('photoMeal').value=type
  const status=$('photoStatus'),choose=$('photoChoose'),file=$('photoFile'),search=$('photoSearch'),saveBtn=$('photoSave')
  modal.showModal();modal.scrollTop=0
  function stop(){++job;++photoSession;clearTimeout(photoTimer);photoWorker?.terminate();photoWorker=null}

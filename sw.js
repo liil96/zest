@@ -1,5 +1,5 @@
-const cacheName='zest-diary-v22'
-const files=['./','index.html','night.css','colour.css','colour.js','icon.png','foods.js','sync.js','weight.js?r=22','language.js?r=22','backup.js?r=22','app.js?r=22','plus.js?r=22','tools.js?r=22','photo.js?r=22','plus.css?r=22']
+const cacheName='zest-diary-v23'
+const files=['./','index.html','night.css','colour.css','colour.js','icon.png','foods.js','sync.js','weight.js?r=23','language.js?r=23','backup.js?r=23','app.js?r=23','plus.js?r=23','tools.js?r=23','photo.js?r=23','plus.css?r=23']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{

@@ -40,36 +40,6 @@ function cookFields(){
  $('qty').closest('label').insertAdjacentHTML('afterend','<details class="zplus"><summary>'+txt('Convert raw to cooked weight','تحويل الوزن النيء إلى مطبوخ')+'</summary>'+hint(txt('Choose a raw ingredient and enter the cooked portion above. Weigh the entire batch before and after cooking. Log added oil separately.','اختر مكوّناً نيئاً وأدخل وزن حصتك المطبوخة أعلاه ووزن الكمية قبل الطهي وبعده أدناه. سجّل الزيت منفصلاً.'))+'<div class=flex>'+inputZ('rawBatch',txt('Raw batch (g)','قبل الطهي (غ)'),'',.1)+inputZ('doneBatch',txt('Cooked batch (g)','بعد الطهي (غ)'),'',.1)+'</div></details>')
  for(const id of ['rawBatch','doneBatch'])$(id).oninput=()=>{for(const k of ['rawBatch','doneBatch'])$(k).required=!!(val('rawBatch')||val('doneBatch'));$('qty').oninput()}
 }
-function entryTools(old,idx){
- let favs=data.favs||[],i=favs.findIndex(f=>f.name===old.name&&f.kcal===old.kcal)
- form.querySelector('#error').insertAdjacentHTML('beforebegin','<div class="flex zplus">'+act(i<0?txt('☆ Favourite','☆ تفضيل'):txt('★ Unpin','★ إزالة'),'pinItem('+idx+')')+act(txt('Copy to date','نسخ لتاريخ'),'copyItem('+idx+')')+'</div>')
-}
-function pinItem(i){
- let f=data.rows[i],favs=data.favs||[],j=favs.findIndex(x=>x.name===f.name&&x.kcal===f.kcal)
- save({...data,favs:j<0?[{...f},...favs]:favs.filter((_,k)=>k!==j)})
-}
-function copyItem(i){
- const r=data.rows[i]
- panel(txt('Copy entry','نسخ التسجيل'),'<b>'+esc(r.name)+'</b><label>'+tr('Date')+'<input type=date id=dest required value="'+key(new Date())+'"></label>'+selectZ('destMeal',tr('Meal'),types.map(tr),r.type),()=>save({...data,rows:data.rows.concat({...r,date:val('dest'),type:num('destMeal')})}),txt('Add copy','إضافة نسخة'))
-}
-function copyDay(){
- panel(txt('Copy meals','نسخ الوجبات'),hint(txt('Add selected items to ','إضافة العناصر المحددة إلى ')+dateText(key(day)))+'<label>'+txt('Copy from','نسخ من')+'<input type=date id=fromDay required value="'+key(shift(day,-1))+'"></label><div id=copyRows></div>',()=>{
- const copies=rowsAt(weightDate(val('fromDay'))).filter((r,i)=>$('copy'+i)?.checked).map(r=>({...r,date:key(day)}))
- if(!copies.length){$('error').textContent=txt('Select at least one item.','اختر عنصرًا واحدًا على الأقل.');return}
- save({...data,rows:data.rows.concat(copies)})
- },txt('Copy selected','نسخ المحدد'))
- $('fromDay').onchange=()=>{$('copyRows').innerHTML=rowsAt(weightDate(val('fromDay'))).map((r,i)=>check('copy'+i,esc(tr(types[r.type])+' · '+r.name+' · '+r.kcal+' '+tr('kcal')),true)).join('')||hint(txt('No entries. Choose another day.','لا توجد وجبات. اختر يومًا آخر.'))}
- $('fromDay').onchange()
-}
-function favMenu(){
- panel(txt('Favourites','المفضلة'),hint(txt('Tap a saved portion to log it. To favourite a meal, open a diary entry and tap ☆ Favourite.','اضغط على حصة محفوظة لتسجيلها. لإضافة وجبة افتحها في اليوميات واضغط ☆ تفضيل.'))+(data.favs||[]).map((r,i)=>'<div class=line>'+act(esc(r.name)+' · '+r.kcal,'repeatFav('+i+')','grow tint')+act('✕','unpin('+i+')')+'</div>').join(''))
-}
-function repeatFav(i){
- const r=data.favs[i]
- if(!allowed(r))return
- if(writeZ({...data,rows:[...data.rows,{...r,date:key(day)}]})){sheet.close();render()}
-}
-function unpin(i){if(writeZ({...data,favs:data.favs.filter((_,j)=>i!==j)})){render();favMenu()}}
 function weightsBetween(start,end){return sortedWeight(data.weights||[]).filter(x=>x.date>=key(start)&&x.date<=key(end))}
 function rolling(d){return average(weightsBetween(shift(d,-6),d).map(x=>x.kg))}
 function observed(d){
@@ -159,10 +129,7 @@ function dashboard(){
  if(!v.hideWeek)html+='<div class="line weekbudget"><small>'+txt('Week · consumed / budget','الأسبوع · المستهلك / المتاح')+'</small><b>'+fmt(w.spent)+' / '+fmt(w.budget)+'</b></div>'
  if(data.fast)html+=act('<span id="timerMini"></span>','fasting()','wide tint')
  if(backupDue())html+=act(txt('Backup reminder · save a copy','تذكير بالنسخ الاحتياطي'),'backups()','wide tint')
- if(data.favs?.length)html+='<div id="favRail">'+data.favs.map((r,i)=>act('★ '+esc(r.name)+' · '+r.kcal,'repeatFav('+i+')')).join('')+'</div>'
  $('cards').className='zplus';$('cards').innerHTML=html
- $('actions').className='zplus toolgrid'
- $('actions').innerHTML=act(txt('☆ Favourites','☆ المفضلة'),'favMenu()')+act(txt('Copy meals','نسخ وجبات'),'copyDay()')+act(txt('Barcode','باركود'),'scanFood(false)')+act(txt('Scan label','تصوير الملصق'),'scanFood(true)')
  $('gear').classList.toggle('on',page===4)
  tick();applyLook()
 }
@@ -240,28 +207,21 @@ function reminders(){
  const periods=[0,1,7,30]
  panel(txt('Backup reminders','تذكير النسخ الاحتياطي'),hint(txt('An in-app reminder appears on Diary until you export a full backup. Check the file was saved.','يظهر تذكير في اليوميات حتى تصدير نسخة كاملة. تأكد من حفظ الملف.'))+selectZ('periodZ',txt('Frequency','التكرار'),[txt('Off','إيقاف'),txt('Daily','يوميًا'),txt('Weekly','أسبوعيًا'),txt('Monthly','شهريًا')],Math.max(0,periods.indexOf(data.remind))),()=>save({...data,remind:periods[num('periodZ')]}))
 }
-function prepZ(){
- const recipes=data.recipes.filter(allowed)
- panel(txt('Meal prep','تحضير الوجبات'),selectZ('prepRecipe',txt('Batch source','مصدر الطبخة'),[txt('Enter total calories','إدخال مجموع السعرات'),...recipes.map(f=>f.name)],0)+inputZ('batchK',txt('Total calories','مجموع السعرات'),'',1,999999,'any',true)+'<div class=flex>'+inputZ('batchG',txt('Cooked batch (g)','بعد الطهي (غ)'),'',.1,99999,'any',true)+inputZ('boxes',txt('Portions','الحصص'),4,1,100,1,true)+'</div>'+inputZ('servG',txt('My cooked portion (g) · optional','حصتي المطبوخة (غ) · اختياري'),'',.1)+selectZ('boxMeal',tr('Meal'),types.map(tr),currentMeal())+'<div class=box id=boxTotal role=status></div>'+hint(txt('Leave your portion blank for one equal share. Weigh the food without its container.','اترك الحصة فارغة لحساب حصة متساوية. زن الطعام دون الوعاء.')),()=>{
- const row=estimate()
- if(!row)return
- save({...data,rows:data.rows.concat(row)})
- if(!sheet.open)go(0)
- },txt('Log portion · ','تسجيل الحصة · ')+dateText(key(day)))
- function estimate(){
-  const f=recipes[num('prepRecipe')-1],grams=num('batchG'),box=grams/num('boxes'),portion=num('servG')||box
-  const result=$('boxTotal')
-  if(!(box>0&&num('batchK')>0&&Number.isFinite(box))){result.textContent=txt('Enter the batch values.','أدخل بيانات الطبخة.');return}
-  if(portion>grams){result.textContent=txt('Portion exceeds batch weight.','الحصة أكبر من الطبخة.');return}
-  const row={date:key(day),name:((f?.name||txt('Meal prep','تحضير الوجبات'))+' · '+round(portion)+' '+tr('g')).slice(0,100),type:num('boxMeal'),kcal:Math.round(num('batchK')*portion/grams)}
-  for(const k of nutrients)row[k]=f?.[k]==null?null:f[k]*f.count*portion/grams
-  result.textContent=txt('Each','لكل حصة')+' · '+round(box)+' '+tr('g')+' / '+Math.round(num('batchK')/num('boxes'))+' '+tr('kcal')+' · '+txt('Yours','حصتك')+' '+row.kcal+' '+tr('kcal')
-  return row
- }
- $('prepRecipe').onchange=()=>{
-  const f=recipes[num('prepRecipe')-1]
-  $('batchK').readOnly=!!f;$('batchK').value=f?f.kcal*f.count:'';$('batchG').value=f?.finished||'';$('boxes').value=Math.max(1,Math.round(f?.count||4));estimate()
- }
- for(const k of ['batchK','batchG','boxes','servG'])$(k).oninput=estimate
- estimate()
+function scanButton(context){
+ return act(txt('Barcode or scan label','باركود أو مسح الملصق'),"scanFood(false,&quot;"+context+"&quot;"+(context==='food'?",+val(&quot;type&quot;)":"")+")","wide tint accent")
+}
+function addMenu(i){
+ const icon=path=>'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="'+path+'"/></svg>'
+ const photo=icon('M2 7h5l2-3h6l2 3h5v13H2Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
+ const code=icon('M2 7V3h4m12 0h4v4M2 17v4h4m12 0h4v-4M5 7v10M9 7v10m3-10v10m4-10v10m3-10v10')
+ panel(esc(tr(types[i])),'<div class="mealMenu"><div class="scanModes">'+
+ act(photo+txt('Estimate from photo','تقدير من صورة'),'sheet.close();openPhoto('+i+')','tint accent')+
+ act(code+txt('Barcode','باركود')+'<small>'+txt('or scan label','أو مسح الملصق')+'</small>','scanFood(false,undefined,'+i+')','tint accent')+'</div>'+
+ act(txt('Add from recipe','إضافة من وصفة'),'chooseRecipe('+i+')','wide tint')+
+ act(txt('Add calories','إضافة سعرات'),'sheet.close();quickCalories('+i+')','wide tint')+
+ act(txt('Search or add food','بحث أو إضافة طعام'),'sheet.close();edit('+i+')','wide tint')+'</div>')
+}
+function chooseRecipe(i){
+ const options=data.recipes.map((r,j)=>allowed(r)?act(esc(r.name)+' · '+Math.round(r.kcal)+' '+tr('kcal'),'sheet.close();portion(data.recipes['+j+'],'+i+')','wide tint'):'').join('')
+ panel(txt('Add from recipe','إضافة من وصفة'),(options||hint(txt('No saved recipes yet.','لا توجد وصفات محفوظة بعد.')))+act(txt('New recipe','وصفة جديدة'),'sheet.close();go(2);recipeForm()','wide tint accent')+act(tr('Back'),'addMenu('+i+')','wide'))
 }
