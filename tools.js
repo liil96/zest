@@ -170,12 +170,12 @@ function transfer(){
   }catch{error()}
  }
 }
-function offlineText(){if($('offlineStatus'))$('offlineStatus').textContent=localStorage.getItem('zest.cached')==='23'?txt('Offline diary ready · scanners and sync need internet.','السجل متاح بلا اتصال. المسح والمزامنة يحتاجان الإنترنت.'):txt('Connect once to cache the diary for offline use.','اتصل مرة لتجهيز السجل بلا إنترنت.')}
+function offlineText(){if($('offlineStatus'))$('offlineStatus').textContent=localStorage.getItem('zest.cached')==='24'?txt('Offline diary ready · scanners and sync need internet.','السجل متاح بلا اتصال. المسح والمزامنة يحتاجان الإنترنت.'):txt('Connect once to cache the diary for offline use.','اتصل مرة لتجهيز السجل بلا إنترنت.')}
 function bootPlus(){
  render()
  lockZ()
  setInterval(tick,1000)
  let left
  document.addEventListener('visibilitychange',()=>{if(document.hidden)left=Date.now();else if(left&&Date.now()-left>60000)lockZ()})
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{localStorage.setItem('zest.cached','23');offlineText()}).catch(()=>{})
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{localStorage.setItem('zest.cached','24');offlineText()}).catch(()=>{})
 }

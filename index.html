@@ -227,7 +227,7 @@ setInterval(()=>{let now=key(new Date());if(last!=now&&!$('mealPhoto').open&&!sh
 <div class="line customLine"><label for="pickerColour">Custom colour</label><input id="hexColour" aria-label="Hex colour" maxlength="7" spellcheck="false" autocapitalize="characters" autocomplete="off"><input type="color" id="pickerColour"></div>
 <p id=colourHint role=status></p>
 <div class=flex><button class=tint onclick="document.getElementById('appearance').close()">Cancel</button><button id=confirmColour class=primary onclick="saveColour()">Save colour</button></div>
-</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js?r=23"></script><script src="sync.js"></script><script src="weight.js?r=23"></script><dialog id="scanDialog" class="zplus" aria-labelledby="scanTitle"></dialog><dialog id="mealPhoto" aria-labelledby="photoHeading"></dialog><script src="plus.js?r=23"></script><script src="app.js?r=23"></script><script src="language.js?r=23"></script><script>
+</dialog><dialog id=backupDialog aria-label="Backup and restore"></dialog><script src="backup.js?r=23"></script><script src="sync.js"></script><script src="weight.js?r=23"></script><dialog id="scanDialog" class="zplus" aria-labelledby="scanTitle"></dialog><dialog id="mealPhoto" aria-labelledby="photoHeading"></dialog><script src="plus.js?r=23"></script><script src="app.js?r=24"></script><script src="language.js?r=23"></script><script>
 function openGoalLink(){
  if(location.hash==='#calculator' && !sheet.open){
   settings()
@@ -236,4 +236,4 @@ function openGoalLink(){
 }
 window.addEventListener('hashchange',openGoalLink)
 openGoalLink()
-</script><script src="photo.js?r=23"></script><script src="tools.js?r=23"></script><script>bootPlus()</script></html>
+</script><script src="photo.js?r=23"></script><script src="tools.js?r=24"></script><script>bootPlus()</script></html>
