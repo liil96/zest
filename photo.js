@@ -129,10 +129,10 @@ const foodLabel=f=>arabic&&f.ar?f.ar:f.name
 // Segment a top-down plate using rim colour, local texture and connected regions.
 // All geometry is in source pixels until the user supplies a physical scale.
 function plateRegions(image,plate){
- const n=128,step=plate.r*2/n,x0=plate.x-plate.r,y0=plate.y-plate.r
+ const n=128,step=plate.r*2/n,x0=plate.x-plate.r,sy=step*plate.ratio,y0=plate.y-plate.r*plate.ratio
  const sample=document.createElement('canvas');sample.width=sample.height=n
  const ctx=sample.getContext('2d')
- ctx.drawImage(image,-x0/step,-y0/step,image.width/step,image.height/step)
+ ctx.drawImage(image,-x0/step,-y0/sy,image.width/step,image.height/sy)
  const a=ctx.getImageData(0,0,n,n).data
  const rim=[[],[],[]],dist=i=>Math.hypot(i%n-63.5,(i/n|0)-63.5)/64
  for(let i=0;i<n*n;i++)if(dist(i)>.73&&dist(i)<.91&&a[i*4+3])rim.forEach((s,c)=>s.push(a[i*4+c]))
@@ -158,26 +158,46 @@ function plateRegions(image,plate){
   for(let i=0;i<mask.length;i++)if(mask[i]){
    const q=[i];mask[i]=0
    for(let j=0;j<q.length;j++)for(const k of dirs)if(mask[q[j]+k]){q.push(q[j]+k);mask[q[j]+k]=0}
-   if(q.length>125)out.push(q)
+   if(q.length>95)out.push(q)
   }
   return out
  }
- const center=q=>[q.reduce((s,i)=>s+i%n,0)/q.length,q.reduce((s,i)=>s+(i/n|0),0)/q.length]
  const regions=[]
- for(const q of components(food)){
-  // Split touching foods only if two large colour clusters are spatially distinct.
-  const clusters=[1,2,3,4].map(c=>q.filter(i=>group[i]===c)).sort((a,b)=>b.length-a.length)
-  const [x,y]=center(clusters[0]),[u,v]=center(clusters[1])
-  const d=Math.hypot(x-u,y-v)
-  if(clusters[1].length>Math.max(210,q.length*.19)&&d>Math.max(20,Math.sqrt(q.length)*.48)){
-   const halves=[[],[]]
-   for(const i of q)halves[+((i%n-(x+u)/2)*(u-x)+((i/n|0)-(y+v)/2)*(v-y)>0)].push(i)
-   regions.push(...halves)
+ function divide(q,depth){
+  if(q.length<1150||depth>=2){regions.push(q);return}
+  let best,score=0
+  for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){
+   const bins=new Map()
+   for(const i of q){
+    const key=(i%n)*dx+(i/n|0)*dy
+    if(!bins.has(key))bins.set(key,[0,0,0,0,0])
+    const bin=bins.get(key)
+    bin[0]++
+    for(let k=1;k<=3;k++)bin[k]+=a[i*4+k-1]
+    bin[4]+=Math.min(80,Math.abs(a[i*4+1]-a[i*4+5]))
+   }
+   const total=[0,0,0,0,0],left=total.slice()
+   for(const b of bins.values())b.forEach((v,k)=>total[k]+=v)
+   for(const key of [...bins.keys()].sort((a,b)=>a-b)){
+    bins.get(key).forEach((v,k)=>left[k]+=v)
+    const A=left[0],B=q.length-A
+    if(Math.min(A,B)<Math.max(430,q.length*.21))continue
+    const d=left.map((v,k)=>v/A-(total[k]-v)/B)
+    const value=Math.hypot(d[1],d[2],d[3],d[4]*2,d[1]-d[2],d[2]-d[3])*Math.sqrt(A*B)*2/q.length
+    if(value>score){score=value;best=[dx,dy,key]}
+   }
+  }
+  if(score>(depth?35:43)){
+   const [dx,dy,key]=best,groups=[[],[]]
+   for(const i of q)groups[+((i%n)*dx+(i/n|0)*dy>key)].push(i)
+   groups.forEach(group=>divide(group,depth+1))
   }else regions.push(q)
  }
- return regions.sort((a,b)=>b.length-a.length).slice(0,6).map(q=>{
-  const xs=q.map(i=>i%n),ys=q.map(i=>i/n|0),l=Math.min(...xs),t=Math.min(...ys)
-  return {x:x0+l*step,y:y0+t*step,w:(Math.max(...xs)-l+1)*step,h:(Math.max(...ys)-t+1)*step,area:q.length*step*step}
+ for(const q of components(food))divide(q,0)
+ return regions.sort((a,b)=>b.length-a.length).slice(0,10).map(q=>{
+  const trim=values=>values.sort((a,b)=>a-b).slice(Math.floor(q.length*.02),Math.ceil(q.length*.98))
+  const xs=trim(q.map(i=>i%n)),ys=trim(q.map(i=>i/n|0)),l=Math.min(...xs),t=Math.min(...ys)
+  return {x:x0+l*step,y:y0+t*sy,w:(Math.max(...xs)-l+1)*step,h:(Math.max(...ys)-t+1)*sy,area:q.length*step*step}
  })
 }
 // Approximate bulk density (g/ml) and average depth (cm), both uncertain.
@@ -194,7 +214,8 @@ function photoProfile(f){
 }
 function regionGrams(f,region,diameter,radius,depth){
  const [density,base]=photoProfile(f)
- const g=region.area*(diameter/(2*radius))**2*density*(depth||base)
+ let g=region.area*(diameter/(2*radius))**2*density*(depth||base)
+ if(f.g&&g>1.6*f.g)g=1.6*f.g+(g-1.6*f.g)*.32
  return Math.max(5,Math.round(g/5)*5)
 }
 // Share a single model across regions. Text is embedded once in small batches.
@@ -235,30 +256,103 @@ async function plateWorker(){
   }catch(e){self.postMessage({error:String(e.message)})}
  }
 }
+function fitPlate(img){
+ const c=document.createElement('canvas'),scale=180/Math.min(img.width,img.height)
+ c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale)
+ const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height)
+ const a=ctx.getImageData(0,0,c.width,c.height).data
+ const rays=Array.from({length:64},(_,i)=>[Math.cos(i*Math.PI/32),Math.sin(i*Math.PI/32)])
+ let best={x:c.width/2,y:c.height/2,r:86,ratio:1,score:0}
+ for(let dx=-24;dx<=24;dx+=4)for(let dy=-24;dy<=24;dy+=4){
+  const x=c.width/2+dx,y=c.height/2+dy
+  for(const ratio of [1,.9,.8,.7,.6,.5])for(let r=50;r<=Math.min(c.width*.58,110/ratio);r+=2){
+   let hits=0,edge=0,light=0
+   for(const [u,v] of rays){
+    const X=x+r*u,Y=y+r*v*ratio
+    if(X<4||Y<4||X>=c.width-4||Y>=c.height-4)continue
+    const i=4*(Math.floor(Y-3*v)*c.width+Math.floor(X-3*u)),j=4*(Math.floor(Y+3*v)*c.width+Math.floor(X+3*u))
+    const d=(Math.abs(a[i]-a[j])+Math.abs(a[i+1]-a[j+1])+Math.abs(a[i+2]-a[j+2]))/3
+    if(d>24)hits++
+    if(a[i]>120&&Math.max(a[i],a[i+1],a[i+2])-Math.min(a[i],a[i+1],a[i+2])<48)light++
+    edge+=Math.min(d,60)
+   }
+   const score=edge*(r/86)**.65*ratio**.28*(1+light/45)
+   if(hits>=36&&score>best.score)best={x,y,r,ratio,score}
+  }
+ }
+ return {x:best.x/scale,y:best.y/scale,r:best.r/scale,ratio:best.ratio}
+}
+// Approximate ingredient weight shares, never added to the dish energy.
+const dishMix=[
+ [/mashed potatoes/,'potatoes 83,milk 12,butter 5','بطاطس حليب زبدة'],
+ [/shawarma/,'meat 40,bread 30,sauce 10,vegetables 10,potatoes 10','لحم خبز صلصة خضار بطاطس'],
+ [/biryani|majboos|qabooli|paella/,'rice 60,protein 28,vegetables 7,oil 5','أرز بروتين خضار زيت'],
+ [/fried rice|bibimbap/,'rice 68,vegetables 17,egg 10,oil 5','أرز خضار بيض زيت'],
+ [/fish and chips/,'fish 43,potatoes 42,flour 8,oil 7','سمك بطاطس دقيق زيت'],
+ [/french fries|roasted potatoes/,'potatoes 87,oil 13','بطاطس زيت'],
+ [/salmon/,'salmon 98,lemon 2','سلمون ليمون'],
+ [/chicken curry/,'chicken 53,sauce 30,onion 12,oil 5','دجاج صلصة بصل زيت'],
+ [/chicken wings/,'chicken 85,sauce 15','دجاج صلصة'],
+ [/quesadilla/,'chicken 38,bread 35,cheese 22,vegetables 5','دجاج خبز جبن خضار'],
+ [/chicken/,'chicken 98,oil 2','دجاج زيت'],
+ [/greek salad/,'cucumber 35,tomato 35,cheese 15,onion 10,oil 5','خيار طماطم جبن بصل زيت'],
+ [/caesar/,'lettuce 65,bread 12,cheese 8,sauce 15','خس خبز جبن صلصة'],
+ [/green salad/,'lettuce 50,cucumber 30,tomato 20','خس خيار طماطم'],
+ [/salad|roasted vegetables/,'vegetables 92,dressing 8','خضار تتبيلة'],
+ [/steak|skewers|filet mignon|prime rib|shuwa/,'meat 97,oil 3','لحم زيت'],
+ [/hamburger|hot dog|club sandwich|tacos/,'meat 43,bread 35,vegetables 12,sauce 10','لحم خبز خضار صلصة'],
+ [/pizza/,'dough 55,cheese 25,tomato 17,oil 3','عجين جبن طماطم زيت'],
+ [/falafel/,'chickpeas 75,onion 12,oil 13','حمص بصل زيت'],
+ [/hummus/,'chickpeas 76,tahini 14,lemon 6,oil 4','حمص طحينة ليمون زيت'],
+ [/sushi/,'rice 60,fish 30,cucumber 8,seaweed 2','أرز سمك خيار طحالب'],
+ [/fried egg|omelette/,'egg 94,oil 6','بيض زيت'],
+ [/carbonara|macaroni/,'pasta 70,cheese 18,egg 12','معكرونة جبن بيض'],
+ [/bolognese|lasagna|ravioli/,'pasta 50,meat 22,tomato 20,cheese 8','معكرونة لحم طماطم جبن'],
+ [/pad thai/,'noodles 60,shrimp 15,egg 10,vegetables 10,sauce 5','نودلز روبيان بيض خضار صلصة'],
+ [/ramen|^pho$/,'broth 50,noodles 32,meat 13,vegetables 5','مرق نودلز لحم خضار'],
+ [/samosa|spring rolls/,'vegetables 50,pastry 40,oil 10','خضار عجينة زيت'],
+ [/dumplings|gyoza/,'dough 42,vegetables 30,meat 28','عجين خضار لحم'],
+ [/baklava/,'pastry 40,nuts 28,sugar 20,butter 12','عجينة مكسرات سكر زبدة'],
+ [/cake|waffles/,'flour 32,milk 30,egg 18,sugar 12,butter 8','دقيق حليب بيض سكر زبدة'],
+ [/donuts|churros|beignets/,'dough 70,sugar 15,oil 15','عجين سكر زيت'],
+ [/ice cream|creme brulee|panna cotta/,'cream 48,milk 32,sugar 20','كريمة حليب سكر'],
+ [/grilled shrimp/,'shrimp 96,oil 4','روبيان زيت'],
+ [/grilled white fish/,'fish 97,lemon 3','سمك ليمون'],
+ [/flatbread/,'flour 65,water 34,salt 1','دقيق ماء ملح']
+]
+function ingredientsFor(f,g){
+ const match=f.key&&dishMix.find(([pattern])=>pattern.test(f.key))
+ if(!match)return ''
+ return match[1].split(',').map((pair,i)=>{
+  const [en,pct]=pair.split(' ')
+  return say(en,match[2].split(' ')[i])+' '+Math.round(g*pct/100)+' '+tr('g')
+ }).join(' · ')
+}
+
 function openPhoto(type=currentMeal()){
  const modal=$('mealPhoto'),date=key(day),t=say
  const source=document.createElement('canvas'),foods=photoFoods.filter(f=>!['butter','olive oil','cooking cream'].includes(f.key))
  let plate,regions=[],active=0,extras=[],worker,timer,busy=false,version=0,drag=null,adding=false
  modal.innerHTML=`<div class=line><h2 id=photoHeading>${t('Meal photo','صورة الوجبة')}</h2><button aria-label="${tr('Close')}" onclick="this.closest('dialog').close()">✕</button></div>
- <p>${t('Photograph the full plate from above. Analysis stays on this device. The first scan downloads two models (about 150 MB).','صوّر الطبق كاملًا من الأعلى. التحليل على الجهاز فقط. يحتاج أول مسح لتنزيل نموذجين بحجم يقارب ١٥٠ ميغابايت.')}</p>
+ <p>${t('Automatic plate estimate · photograph the whole plate from above. Analysis stays on this device. The first scan downloads two models (about 150 MB).','تقدير تلقائي · صوّر الطبق كاملاً من الأعلى. التحليل على الجهاز فقط. يحتاج أول مسح لتنزيل نموذجين بحجم يقارب ١٥٠ ميغابايت.')}</p>
  <input hidden id=photoFile type=file accept="image/*">
  <button class="tint accent wide" id=photoChoose>${t('Take or choose photo','التقاط صورة أو اختيارها')}</button>
  <p id=photoStatus role=status></p>
- <div id=photoReview hidden>
+ <div id=photoReview hidden><div class=box> <div class=line><small>${t('Estimated total','المجموع التقديري')}</small><span id=photoTotal aria-live=polite></span></div><div id=plateSummary></div><small id=plateNote></small></div>
  <canvas id=photoView style="max-height:none;touch-action:none;direction:ltr"></canvas>
  <details id=plateFit><summary>${t('Plate size','حجم الطبق')} · <span id=cmLabel></span></summary>
  <p>${t('Tap the centre of the plate and fit the circle to its rim. Rescanning replaces numbered areas.','اضغط على مركز الطبق واضبط الدائرة على الحافة. إعادة المسح تستبدل المناطق المرقمة.')}</p>
  <label>${t('Circle size','حجم الدائرة')}<input type=range min=25 max=155 value=96 id=plateWidth></label>
  <label>${t('Actual diameter (cm)','القطر الفعلي (سم)')}<input type=number inputmode=decimal min=8 max=60 step=any value=26 id=plateCM></label>
  <button class="tint wide" id=rescan>${t('Rescan plate','إعادة مسح الطبق')}</button></details>
- <p>${t('Tap a number to review. Drag a box to redraw it, or add a missed food. Keep boxes separate.','اضغط على الرقم للمراجعة. اسحب لرسم حدود جديدة أو أضف طعامًا آخر. تجنّب تداخل المناطق.')}</p>
+ <p>${t('Optional corrections · tap a number. Drag a box to redraw it, or add a missed food. Keep boxes separate.','اضغط على الرقم للمراجعة. اسحب لرسم حدود جديدة أو أضف طعامًا آخر. تجنّب تداخل المناطق.')}</p>
  <div id=regionTabs></div><div class=flex><button id=addRegion class="tint accent">${t('＋ Area','＋ منطقة')}</button><button id=dropRegion>${t('Remove area','حذف المنطقة')}</button></div>
  <p id=regionTitle></p><div id=photoGuesses class=photoList></div>
  <input type=search id=photoSearch><div class=photoList id=photoHits></div>
  <button id=extraPhoto class="tint accent wide">${t('＋ Extras or hidden ingredients','＋ إضافات أو مكونات مخفية')}</button>
  <div class=line><b>${t('Your plate','طبقك')}</b><small>${t('Grams','غرام')}</small></div><div id=photoParts></div>
- <p>${t('Rough estimates only. Check the food, plate diameter and average depth, or enter measured grams. Add oil, cream and sauces separately if needed.','تقديرات تقريبية. راجع الطعام وقطر الطبق ومتوسط السماكة أو أدخل الوزن المقاس. أضف الزيت والكريمة والصلصات عند الحاجة.')}</p>
- <div class=line><small>${t('Estimated total','المجموع التقديري')}</small><span id=photoTotal aria-live=polite></span></div>
+ <p>${t('Rough estimates only. Check the food, plate diameter and average depth, or enter measured grams. Only add extras beyond the recipe estimate.','تقديرات تقريبية. راجع الطعام وقطر الطبق ومتوسط السماكة أو أدخل الوزن المقاس. أضف المكونات الزائدة فقط.')}</p>
+
  <label>${tr('Meal')} · ${date}<select id=photoMeal>${types.map((m,i)=>'<option value="'+i+'">'+esc(tr(m))+'</option>').join('')}</select></label>
  <p id=photoError role=alert></p><button class=primary disabled id=photoSave>${tr('Add to diary')}</button></div>`
  const view=$('photoView'),ctx=view.getContext('2d'),fit=$('plateFit'),cm=$('plateCM'),status=$('photoStatus'),file=$('photoFile'),search=$('photoSearch'),saveBtn=$('photoSave')
@@ -277,10 +371,18 @@ function openPhoto(type=currentMeal()){
    total+=kcal
    $('est'+i).textContent=kcal+' '+tr('kcal')
   })
-  $('photoTotal').textContent=(valid?fmt(total):'—')+' '+tr('kcal')
+
   const pending=regions.filter(r=>!r.food).length
+  $('photoTotal').textContent=(pending?'…':valid?'≈ '+fmt(total):'—')+' '+tr('kcal')
+  $('plateSummary').innerHTML=items.map(r=>{
+   const mix=ingredientsFor(r.food,+r.g)
+   return '<div style="padding:9px 0;border-top:1px solid var(--edge)"><b>'+esc(foodLabel(r.food))+'</b> · '+esc(String(r.g))+' '+tr('g')+' · '+Math.round(r.food.k*r.g/100)+' '+tr('kcal')+
+    (r.uncertain?' <small class=accent>'+t('Check match','راجع الصنف')+'</small>':'')+
+    (mix?'<small style="display:block;line-height:1.5">'+t('Likely ingredients','مكونات محتملة')+' · '+esc(mix)+'</small>':'')+'</div>'
+  }).join('')
+  $('plateNote').textContent=t('Assumes a ','قطر الطبق المفترض ')+cm.value+t(' cm plate. Ingredients are recipe estimates already included in the total.',' سم. المكونات تقديرية حسب وصفات شائعة ومحسوبة ضمن المجموع.')
   saveBtn.disabled=!valid||!!pending||total>99999||!cm.validity.valid
-  $('photoError').textContent=pending?t('Choose a food or remove each unused area.','اختر طعامًا لكل منطقة أو احذف المناطق غير المستخدمة.'):total>99999?t('Check portions','راجع الكميات'):''
+  $('photoError').textContent=pending?(busy?'':t('Waiting for matches','بانتظار النتائج')):total>99999?t('Check portions','راجع الكميات'):''
  }
  function grams(r){return regionGrams(r.food,r,+cm.value||26,plate.r,r.depth)}
  function drawParts(){
@@ -296,14 +398,14 @@ function openPhoto(type=currentMeal()){
    note()
    input.oninput=()=>{r.manual=true;r.g=input.value;note();recalc()}
    if(depth)depth.nextElementSibling.oninput=e=>{r.depth=+e.target.value;r.manual=false;input.value=r.g=grams(r);note();recalc()}
-   input.nextElementSibling.onclick=()=>{if(depth){r.food=null;active=regions.indexOf(r)}else extras.splice(extras.indexOf(r),1);renderPhoto()}
+   input.nextElementSibling.onclick=()=>{if(depth){regions.splice(regions.indexOf(r),1);active=Math.min(active,regions.length-1)}else extras.splice(extras.indexOf(r),1);renderPhoto()}
   })
   recalc()
  }
  function paint(){
   ctx.drawImage(source,0,0)
   const unit=view.width/340
-  ctx.lineWidth=2*unit;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(plate.x,plate.y,plate.r,0,2*Math.PI);ctx.stroke()
+  ctx.lineWidth=2*unit;ctx.strokeStyle='#fff';ctx.beginPath();ctx.ellipse(plate.x,plate.y,plate.r,plate.r*plate.ratio,0,0,2*Math.PI);ctx.stroke()
   function box(r,i){
    const color=i===active?'#67edff':'#fff'
    ctx.strokeStyle=color;ctx.strokeRect(r.x,r.y,r.w,r.h)
@@ -318,7 +420,7 @@ function openPhoto(type=currentMeal()){
  function chooseFoodPhoto(f){
   const r=regions[active]
   if(adding){adding=false;active=-1;extras.push({food:f,g:f.g})}
-  else if(r){r.food=f;r.depth=photoProfile(f)[1];if(!r.manual)r.g=grams(r)}
+  else if(r){r.uncertain=false;r.food=f;r.depth=photoProfile(f)[1];if(!r.manual)r.g=grams(r)}
   else extras.push({food:f,g:f.g})
   search.value='';$('photoHits').replaceChildren()
   if(active>=0&&r){const next=regions.findIndex(x=>!x.food);if(next>=0)active=next}
@@ -364,8 +466,8 @@ function openPhoto(type=currentMeal()){
  function recognise(){
   if(busy)return
   const batch=regions.filter(r=>!r.guesses&&!r.food)
-  if(!batch.length){status.textContent=t('Review the numbered areas.','راجع المناطق المرقمة.');return}
-  busy=true
+  if(!batch.length){status.textContent=parts().length?t('Estimate ready · edit if needed','التقدير جاهز · عدّل عند الحاجة'):t('No clear food detected. Try another photo.','لم يتم التعرف على طعام واضح.');return}
+  busy=true;recalc()
   const fail=()=>{stop();status.textContent=t('Model unavailable. Use search for each area.','تعذر تحميل النموذج. استخدم البحث لكل منطقة.')}
   try{
    if(!worker){
@@ -380,8 +482,21 @@ function openPhoto(type=currentMeal()){
     if(m.done){clearTimeout(timer);busy=false;recognise();return}
     if(m.pct!=null){status.textContent=t('Loading model ','تحميل النموذج ')+(m.vision?'2/2':'1/2')+' · '+m.pct+'%';return}
     const r=batch[m.id]
-    r.guesses=m.scores.map(p=>foods[p.i])
-    if(regions[active]===r)suggestions()
+    if(!regions.includes(r))return
+    const best=m.scores[0]
+    r.guesses=m.scores.map(p=>foods[p.i]).filter(Boolean)
+    if(!r.food){
+     if(!foods[best.i]){
+      regions.splice(regions.indexOf(r),1)
+      active=Math.min(active,regions.length-1)
+     }else{
+      r.food=r.guesses[0]
+      r.uncertain=best.s-m.scores[1].s<.015||best.s<.22||r.fallback
+      r.depth=photoProfile(r.food)[1]
+      r.g=grams(r)
+     }
+     renderPhoto()
+    }
     status.textContent=t('Scanned ','تم مسح ')+(m.id+1)+' / '+batch.length
    }
    status.textContent=t('Analysing areas… You can search while waiting.','جارٍ تحليل المناطق… يمكنك البحث الآن.')
@@ -393,7 +508,7 @@ function openPhoto(type=currentMeal()){
     g.drawImage(source,r.x,r.y,r.w,r.h,(size-r.w*s)/2,(size-r.h*s)/2,r.w*s,r.h*s)
     return {id,w:size,h:size,pixels:g.getImageData(0,0,size,size).data}
    })
-   current.postMessage({labels:foods.map(f=>f.key),crops},crops.map(c=>c.pixels.buffer))
+   current.postMessage({labels:[...foods.map(f=>({'chicken breast cooked':'grilled chicken breast','grilled salmon':'grilled pink salmon fillet','french fries':'french fries','mashed potatoes':'creamy mashed potatoes','green salad':'mixed green salad with tomatoes'}[f.key]||f.key)),'an empty plate with no food','a fork knife or spoon','a table with no food'],crops},crops.map(c=>c.pixels.buffer))
    timer=setTimeout(fail,180000)
   }catch{fail()}
  }
@@ -401,7 +516,7 @@ function openPhoto(type=currentMeal()){
   regions=plateRegions(source,plate)
   if(!regions.length){
    const side=Math.min(view.width,view.height)*.68
-   regions=[{x:Math.max(0,plate.x-side/2),y:Math.max(0,plate.y-side/2),w:side,h:side,area:side*side*.7}]
+   regions=[{x:Math.max(0,plate.x-side/2),y:Math.max(0,plate.y-side/2),w:side,h:side,fallback:true,area:side*side*.7}]
   }
   select(0);recognise()
  }
@@ -433,7 +548,7 @@ function openPhoto(type=currentMeal()){
  view.onpointermove=e=>{
   if(!drag||!e.isPrimary)return
   const [x,y]=point(e),w=Math.abs(x-drag.x),h=Math.abs(y-drag.y)
-  if(w>view.width*.04&&h>view.height*.04)drag.box={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w,h,area:w*h*.72}
+  if(w>view.width*.04&&h>view.height*.04)drag.box={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w,h,area:w*h*.72/plate.ratio}
   paint()
  }
  view.onpointercancel=()=>{drag=null;paint()}
@@ -463,8 +578,8 @@ function openPhoto(type=currentMeal()){
    source.width=view.width=Math.max(1,Math.round(img.naturalWidth*ratio))
    source.height=view.height=Math.max(1,Math.round(img.naturalHeight*ratio))
    source.getContext('2d').drawImage(img,0,0,view.width,view.height)
-   plate={x:view.width/2,y:view.height/2,r:Math.min(view.width,view.height)*.48}
-   $('plateWidth').value=96;$('photoReview').hidden=false
+   plate=fitPlate(source)
+   $('plateWidth').value=Math.round(plate.r*200/Math.min(view.width,view.height));$('photoReview').hidden=false
    $('photoChoose').textContent=t('Choose another photo','اختيار صورة أخرى')
    resize();scan()
   }catch(e){console.warn(e);status.textContent=t('Cannot read photo. Try JPEG or PNG.','تعذر فتح الصورة. جرّب JPEG أو PNG.')}
