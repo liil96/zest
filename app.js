@@ -59,8 +59,27 @@ const omFoods=[...omStudy.map(r=>omFood(r,1)),...omSweet.map(r=>omFood(r,2)),...
  const values=[0,1,2,3].map(i=>Object.entries(mix).reduce((sum,[k,g])=>sum+omBase[k][i]*g/100,0))
  return omFood([en,ar,aliases,Math.round(values[0]),...values.slice(1).map(round)],3)
 })]
+// Illustrative wraps by cooked weight. Per-100 g values remain independent of portion size.
+for(const [kind,en,ar,sauce,extra] of [
+ ['chicken','Chicken','دجاج',[650,1,5,69],'garlic toum ثوم'],
+ ['beef','Beef','لحم',[300,9,11,25],'meat lahm بقر طحينة']
+]){
+ for(const [size,arabicSize,grams,aliases] of [
+  ['Small','صغيرة',150,'small regular صغير عادي عادية'],
+  ['Rocket','صاروخ',300,'large big sarookh saroukh sarukh sarook rocket كبير كبيرة']
+ ]){
+  // 40% meat, 30% flatbread, 10% sauce, 10% pickles/veg and 10% fries
+  const parts=[[.4,omBase[kind]],[.3,[275,9,56,1.2]],[.1,sauce],[.1,omBase.veg],[.1,[312,3.4,41,15]]]
+  const values=[0,1,2,3].map(i=>round(parts.reduce((sum,[ratio,food])=>sum+food[i]*ratio,0)))
+  const wrap=omFood([en+' shawarma — '+size,'شاورما '+ar+' '+arabicSize,
+   'shawrma shawerma shwarma shawarma shawurma shawermah شوارما شاورمه شاورما شاورمة شاورما ساندويتش '+extra+' '+aliases,...values],3)
+  wrap.wrapGrams=grams
+  omFoods.push(wrap)
+ }
+}
 function omNote(f){
  if(!f.omSource)return ''
+ if(f.wrapGrams)return '<small class="zplus sub">'+txt('Estimated wrap with fries and sauce. One wrap ≈ '+f.wrapGrams+' g. Adjust to the actual weight.','تقدير لسندويتش مع البطاطس والصلصة. الوزن التقريبي '+f.wrapGrams+' غ. عدّل الكمية حسب الوزن الفعلي.')+'</small>'
  const url=f.omSource===1?'https://ecronicon.net/assets/ecnu/pdf/ECNU-15-00770.pdf#page=5':'https://pjnonline.org/pjn/article/download/1891/1893/3820'
  const source=f.omSource===3?txt('Recipe estimate','تقدير حسب المكونات'):'<a target="_blank" rel="noopener" class="accent" href="'+url+'">'+txt('Oman nutrition study','دراسة غذائية عُمانية')+'</a>'
  return '<small class="zplus sub">'+source+' · '+txt('Weigh the edible portion. Values vary by recipe.','زن الجزء المأكول فقط. تختلف القيم حسب الوصفة.')+'</small>'
@@ -102,7 +121,7 @@ return arr.filter(f=>f.omKey?words.every(w=>f.omKey.includes(w)):f.name.toLowerC
 const meatName=/\b(?:steak|chicken|veal|turkey|beef|lamb|sirloin)\b/i
 function item(f,i,pick){
 let custom=!!f.id,action=pick?'picked('+i+')':'portion(currentItems['+i+'])'
-return '<div class=item><button type=button class=grow onclick="'+action+'">'+(f.omSource?'<span class=zplus>'+esc(f.name)+'</span>':esc(f.name))+(f.omSource===3?'<small class="zplus accent">'+txt('Recipe estimate','تقدير حسب المكونات')+'</small>':'')+(meatName.test(f.name)?'<small class=accent>Check halal sourcing</small>':'')+'<small>'+badge(f)+' · '+Math.round(f.kcal)+' kcal</small><small>P '+round(f.Protein)+' g　 C '+round(f.Carbs)+' g　 F '+round(f.Fat)+' g'+(f.fibre!=null?' · Fibre '+f.fibre+' g':'')+'</small></button>'+(custom?'<button class=accent onclick="'+(pick?'customForm(pickItems[':'recipeForm(currentItems[')+i+'])">Edit</button>':'')+'<button type=button aria-label="Add '+esc(f.name)+'" onclick="'+action+'"><span class=plus>+</span></button></div>'
+return '<div class=item><button type=button class=grow onclick="'+action+'">'+(f.omSource?'<span class=zplus>'+esc(f.name)+'</span>':esc(f.name))+(f.omSource===3?'<small class="zplus accent">'+txt('Recipe estimate','تقدير حسب المكونات')+'</small>':'')+(meatName.test(f.name)?'<small class=accent>Check halal sourcing</small>':'')+'<small>'+(f.wrapGrams?txt('1 wrap','سندويتش واحد')+' ≈ '+f.wrapGrams+' g · '+Math.round(f.kcal*f.wrapGrams/100)+' kcal</small><small>':'')+badge(f)+' · '+Math.round(f.kcal)+' kcal</small><small>P '+round(f.Protein)+' g　 C '+round(f.Carbs)+' g　 F '+round(f.Fat)+' g'+(f.fibre!=null?' · Fibre '+f.fibre+' g':'')+'</small></button>'+(custom?'<button class=accent onclick="'+(pick?'customForm(pickItems[':'recipeForm(currentItems[')+i+'])">Edit</button>':'')+'<button type=button aria-label="Add '+esc(f.name)+'" onclick="'+action+'"><span class=plus>+</span></button></div>'
 }
 function browse(){
 currentItems=matching(data.recipes,$('query').value)
@@ -110,14 +129,14 @@ $('results').innerHTML=currentItems.map((f,i)=>item(f,i,false)).join('')||'<p cl
 }
 function defaultMeal(){return [11,16,22,24].findIndex(h=>new Date().getHours()<h)}
 function portion(f,m=defaultMeal()){
-openForm('Log serving','<h3>'+esc(f.name)+'</h3>'+omNote(f)+'<label>Meal<select id=meal>'+types.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('')+'</select></label>'+(f.finished?'<label>Log by<select id=mode><option>serving</option><option>g</option></select></label>':'')+'<label>Quantity <span id=measure>('+f.unit+')</span><input type=number inputmode=decimal step=any min=0.01 max=99999 required id=qty value="'+f.size+'"></label><div class=box id=calc></div>','Add to diary · '+$('date').textContent.slice(0,-2),()=>{
+openForm('Log serving','<h3>'+esc(f.name)+'</h3>'+omNote(f)+'<label>Meal<select id=meal>'+types.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('')+'</select></label>'+(f.finished?'<label>Log by<select id=mode><option>serving</option><option>g</option></select></label>':'')+'<label>Quantity <span id=measure>('+f.unit+')</span><input type=number inputmode=decimal step=any min=0.01 max=99999 required id=qty value="'+(f.wrapGrams||f.size)+'"></label><div class=box id=calc></div>','Add to diary · '+$('date').textContent.slice(0,-2),()=>{
 let q=+$('qty').value,r=measure(q)
 r.kcal=Math.round(r.kcal);r.name=f.name+($('rawBatch')?.value?txt(' cooked',' مطبوخ'):'')+' · '+q+' '+($('mode')?.value||f.unit);r.type=+$('meal').value;r.date=key(day)
 save({...data,rows:[...data.rows,r]});if(!sheet.open)go(0)
 })
 function measure(q){if($('rawBatch')?.value&&$('doneBatch')?.value)q*=+$('rawBatch').value/+$('doneBatch').value;return scale(f,$('mode')?.value==='g'?q*f.count/f.finished:q)}
 if(f.finished)$('mode').onchange=()=>{$('measure').textContent='('+$('mode').value+')';$('qty').value=$('mode').value==='g'?round(f.finished/f.count):1;$('qty').oninput()}
-if(f.unit==='g')cookFields();$('meal').value=m;$('qty').oninput=()=>$('calc').innerHTML=info(measure(Math.max(0,+$('qty').value)));$('qty').oninput()
+if(f.unit==='g'&&!f.wrapGrams)cookFields();$('meal').value=m;$('qty').oninput=()=>$('calc').innerHTML=info(measure(Math.max(0,+$('qty').value)));$('qty').oninput()
 }
 function field(id,label,val='',min=0){
 return '<label>'+label+'<input type=number step=any inputmode=decimal required max=99999 min="'+min+'" id="'+id+'" value="'+val+'"></label>'
@@ -200,6 +219,7 @@ pd.innerHTML='<form id=weigh><div class=line><h2>Ingredient weight</h2><button t
 $('back').onclick=()=>picker(previous)
 function amount(){return {...f,unit:'g',size:f.unit==='g'?f.size:+$('equiv').value,q:+$('grams').value}}
 $('weigh').oninput=()=>{let v=amount();$('nutrition').innerHTML=v.q>0&&v.size>0?info(scale(v,v.q)):'Enter the measured weight in grams.'}
+if(f.wrapGrams)$('grams').value=f.wrapGrams
 $('weigh').oninput();$('grams').focus()
 $('weigh').onsubmit=e=>{e.preventDefault();draft.push(amount());pd.close();parts();$('part'+(draft.length-1)).scrollIntoView({block:'nearest'})}
 }

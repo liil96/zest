@@ -180,7 +180,7 @@ function weightExtras(){
  $('extra').querySelector('article').insertAdjacentHTML('afterend','<div class="zplus line">'+hint(txt('7-day average · ','متوسط آخر ٧ أيام · ')+(avg?round(avg)+' '+tr('kg'):'—'))+act(txt('Waist & body fat','الخصر والدهون'),'measures()')+'</div>')
 }
 function settingsExtras(){
- const a=[['targets()',txt('Macros & weekly plan','المغذيات والخطة الأسبوعية')],['design()',txt('Theme & dashboard','المظهر واللوحة')],['mealNames()',txt('Meal categories','فئات الوجبات')],['fasting()',txt('Fasting timer','مؤقت الصيام')],['measures()',txt('Waist & body fat','الخصر والدهون')],['security()',txt('Privacy & PIN','الخصوصية والرمز')],['transfer()',txt('Sync devices','مزامنة الأجهزة')],['reminders()',txt('Backup reminders','تذكير النسخ الاحتياطي')]]
+ const a=[['targets()',txt('Macros & weekly plan','المغذيات والخطة الأسبوعية')],['design()',txt('Dashboard','لوحة المعلومات')],['mealNames()',txt('Meal categories','فئات الوجبات')],['fasting()',txt('Fasting timer','مؤقت الصيام')],['measures()',txt('Waist & body fat','الخصر والدهون')],['security()',txt('Privacy & PIN','الخصوصية والرمز')],['transfer()',txt('Sync devices','مزامنة الأجهزة')],['reminders()',txt('Backup reminders','تذكير النسخ الاحتياطي')]]
  $('moreSets').className='zplus'
  $('moreSets').innerHTML='<section class="preferences">'+a.map(([code,name])=>act(name+'<b>›</b>',code,'')).join('')+'</section><p id="offlineStatus"></p>'
  offlineText()
@@ -190,17 +190,14 @@ function mealNames(){
 }
 function design(){
  const v=data.view||{}
- panel(txt('Theme & dashboard','المظهر واللوحة'),selectZ('theme',txt('Theme','السمة'),[txt('Dark','داكن'),txt('Light','فاتح'),txt('Automatic','تلقائي')],v.theme||0)+selectZ('ring',txt('Calorie ring','حلقة السعرات'),[txt('Citrus','حمضيات'),txt('Simple','بسيطة'),txt('Dashed','متقطعة')],v.ring||0)+check('showRing',txt('Calorie summary','ملخص السعرات'),!v.hideRing)+check('showN',txt('Nutrition card','بطاقة التغذية'),!v.hideNutrients)+check('showW',txt('Weekly budget','ميزانية الأسبوع'),!v.hideWeek)+check('animate',txt('Animate progress','تحريك التقدم'),!v.static),()=>save({...data,view:{theme:num('theme'),ring:num('ring'),hideRing:!$('showRing').checked,hideNutrients:!$('showN').checked,hideWeek:!$('showW').checked,static:!$('animate').checked}}))
+ panel(txt('Dashboard','لوحة المعلومات'),selectZ('ring',txt('Calorie ring','حلقة السعرات'),[txt('Citrus','حمضيات'),txt('Simple','بسيطة'),txt('Dashed','متقطعة')],v.ring||0)+check('showRing',txt('Calorie summary','ملخص السعرات'),!v.hideRing)+check('showN',txt('Nutrition card','بطاقة التغذية'),!v.hideNutrients)+check('showW',txt('Weekly budget','ميزانية الأسبوع'),!v.hideWeek)+check('animate',txt('Animate progress','تحريك التقدم'),!v.static),()=>save({...data,view:{ring:num('ring'),hideRing:!$('showRing').checked,hideNutrients:!$('showN').checked,hideWeek:!$('showW').checked,static:!$('animate').checked}}))
 }
-const lightPref=matchMedia('(prefers-color-scheme: light)')
 function applyLook(){
  const v=data.view||{},r=document.documentElement
- r.classList.toggle('light',v.theme===1||v.theme===2&&lightPref.matches)
  r.classList.toggle('still',!!v.static)
  r.dataset.ring=v.ring||0
  r.classList.toggle('masked',localStorage.getItem('zest.mask')==='yes')
 }
-lightPref.addEventListener('change',applyLook)
 function backupStamp(){localStorage.setItem('zest.lastBackup',Date.now());dashboard()}
 function backupDue(){const n=data.remind;return n>0&&Date.now()-Number(localStorage.getItem('zest.lastBackup')||0)>n*86400000}
 function reminders(){
@@ -225,3 +222,70 @@ function chooseRecipe(i){
  const options=data.recipes.map((r,j)=>allowed(r)?act(esc(r.name)+' · '+Math.round(r.kcal)+' '+tr('kcal'),'sheet.close();portion(data.recipes['+j+'],'+i+')','wide tint'):'').join('')
  panel(txt('Add from recipe','إضافة من وصفة'),(options||hint(txt('No saved recipes yet.','لا توجد وصفات محفوظة بعد.')))+act(txt('New recipe','وصفة جديدة'),'sheet.close();go(2);recipeForm()','wide tint accent')+act(tr('Back'),'addMenu('+i+')','wide'))
 }
+
+function diaryRow(row,mealIndex){
+ const idx=data.rows.indexOf(row)
+ const editAction='edit('+mealIndex+','+idx+')'
+ return '<div class="diaryRow"><div class="rowTrack"><button class="entry" onclick="'+editAction+'"><span class=grow>'+esc(row.name)+'</span>'+row.kcal+' kcal ›</button>'+
+ '<div class="rowActions zplus" inert>'+act(txt('Edit','تعديل'),editAction,'rowEdit')+act(txt('Delete','حذف'),'removeDiaryRow('+idx+')','rowDelete')+'</div></div></div>'
+}
+function removeDiaryRow(idx){
+ const row=data.rows[idx]
+ panel(txt('Delete entry?','حذف التسجيل؟'),'<p>'+esc(row.name)+' · '+row.kcal+' '+tr('kcal')+'</p>'+act(txt('Cancel','إلغاء'),'sheet.close()','wide tint'),()=>{
+  if(data.rows[idx]===row)save({...data,rows:data.rows.filter((_,i)=>i!==idx)})
+  else sheet.close()
+ },txt('Confirm deletion','تأكيد الحذف'))
+}
+function enableDiarySwipe(){
+ const diary=$('diary')
+ let drag=null,block=null
+ function settle(row,open){
+  row.classList.remove('dragging')
+  row.style.removeProperty('--offset')
+  row.classList.toggle('revealed',open)
+  row.querySelector('.rowActions').toggleAttribute('inert',!open)
+ }
+ function closeOthers(keep){
+  diary.querySelectorAll('.revealed').forEach(row=>{if(row!==keep)settle(row,false)})
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return
+  block=null
+  const row=e.target.closest('.diaryRow')
+  closeOthers(row)
+  if(!row||!e.target.closest('.entry'))return
+  const btn=row.querySelector('.entry')
+  drag={row,btn,id:e.pointerId,x:e.clientX,y:e.clientY,width:row.querySelector('.rowActions').offsetWidth,open:row.classList.contains('revealed')}
+  btn.setPointerCapture(e.pointerId)
+ })
+ diary.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!drag.moved){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<8)return
+   if(Math.abs(dy)>=Math.abs(dx)){drag=null;return}
+   drag.moved=true
+   drag.row.classList.add('dragging')
+  }
+  drag.dx=dx
+  drag.row.style.setProperty('--offset',Math.min(0,Math.max(-drag.width,dx-(drag.open?drag.width:0)))+'px')
+ })
+ function finish(e){
+  if(!drag||drag.id!==e.pointerId)return
+  const {row,btn,moved,open,dx}=drag
+  drag=null
+  if(!moved)return
+  block=btn
+  settle(row,e.type==='pointerup'?(open?dx<36:dx<=-36):open)
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])diary.addEventListener(event,finish)
+ diary.addEventListener('click',e=>{
+  const row=e.target.closest('.diaryRow')
+  if(!row)return
+  if(e.detail&&block===e.target.closest('.entry')&&block){block=null;e.stopPropagation();e.preventDefault();return}
+  if(row.classList.contains('revealed')&&e.target.closest('.entry')){e.stopPropagation();settle(row,false);return}
+  closeOthers()
+ },true)
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOthers()})
+}
+enableDiarySwipe()

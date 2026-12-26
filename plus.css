@@ -44,34 +44,14 @@ nav button{font-size:12px}
 [data-ring="2"] #summary svg circle:last-child{stroke-width:4}
 @keyframes sweepZ{from{stroke-dasharray:0 100}}
 @media(prefers-reduced-motion:no-preference){html:not(.still) #summary svg circle:last-child{animation:sweepZ .65s ease-out}}
-html.light{color-scheme:light;--surface:#fff;--edge:#cedbd5;--muted:#445952;--ink:#f2f6f3;--lime:#14573f!important}
-html.light body{background:linear-gradient(150deg,#e0f4e8,#f4f7fa 48%,#e0efec) fixed!important;color:#102c26}
-html.light :is(section,dialog,header button,nav,.white,.tint,.box,.tabs,article,article.wlatest,#shortcuts button,.part,.entry,.chart,.item,.meal){color:#17352e!important;background:#ffffffed!important;border-color:#cedbd5!important;box-shadow:0 5px 18px #19394809}
-html.light :is(input,select,textarea){background:#edf4f0;color:#102c26;border-color:#cadcd5}
-html.light :is(.primary,.on,.selected,.plus,header .on){background:var(--tone-accent,#bcf394)!important;color:#10231b!important}
-html.light :is(small,p,label,article small,.sub,.stat small,nav button,.pair b,.macros strong,article b,.wlatest b,.box b,.item small,#date,#week button,.chart b,.whistory b,.bar small){color:#28483c!important}
-html.light :is(.accent,nav .active,.preferences b,.zplus a){color:#175740!important}
-html.light .danger,html.light #error{color:#a72828}
-html.light nav::before{background:#c9efda!important}
-html.light .wplot text{fill:#28483c}
-html.light #summary svg circle:last-child{stroke:#19644b!important}
-html.light .plot .bar i{background-color:#2f8061}
-html.light .heat .blank{background:#deebe6}
 html.masked :is(#summary,#cards,.entry,.meal small,.chart,.wlatest,.report,#photoTotal,#planSummary,.whistory,#parts,#results,.weightStats,#extra .zplus.line p){filter:blur(9px);user-select:none}
 @media(max-width:390px){header strong svg{width:24px}header .flex{gap:3px}header button{font-size:13px;padding-inline:8px}#gear{width:36px}}
 @media(max-width:345px){header{gap:1px}header strong svg{display:none}header button{padding-inline:6px}}
-html.light body::before{display:none}
-html.light #summary svg circle:first-of-type{stroke:#a6bfb5}
-html.light #summary .macros{border-color:#cedbd5}
-html.light #week .on small{color:#10231b!important}
-html.light .bar:focus small,html.light .goalLine small{background:#ecf6f2}
-html.light .primary,html.light button.on,html.light .selected{color:#101d1a!important}
 #cards .nutgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 #cards .nutgrid div{min-width:0}
 #cards .nutgrid small{font-size:12px}
 #cards .nutgrid b{font-size:14px}
 .zplus div b,.meal .grow{overflow-wrap:anywhere}
-html.light .on small{color:#17352e!important}
 .scanModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}
 .scanModes button,.mealMenu button{white-space:normal;min-height:48px;overflow-wrap:anywhere;border-radius:18px}
 .mealMenu .scanModes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:12px 6px}
@@ -79,3 +59,13 @@ html.light .on small{color:#17352e!important}
 .scanModes button[aria-pressed=true]{color:var(--lime);background:color-mix(in srgb,var(--lime) 15%,transparent);box-shadow:inset 0 0 0 1px currentColor}
 #scanDialog input{min-width:0}
 #scanError{color:#ff8374}
+.diaryRow{overflow:hidden;border-top:1px solid var(--edge);--reach:144px}
+.diaryRow.revealed{--offset:calc(-1 * var(--reach))}
+.rowTrack{position:relative;transform:translateX(var(--offset,0px));transition:transform .18s ease-out}
+.diaryRow .entry{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;min-height:50px;border-radius:0}
+.rowActions{position:absolute;left:100%;top:0;bottom:0;width:var(--reach);display:flex}
+.rowActions button{flex:1;min-width:0;border-radius:0;padding:0 4px;font-size:14px;font-weight:650}
+.rowEdit{background:var(--lime);color:#102324}
+.rowDelete{background:#b72d41;color:#fff}
+.dragging .rowTrack,.still .rowTrack{transition:none}
+@media(prefers-reduced-motion:reduce){.rowTrack{transition:none}}
